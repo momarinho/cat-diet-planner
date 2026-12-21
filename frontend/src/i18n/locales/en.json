@@ -1,6 +1,7 @@
 {
   "appTitle": "CatDiet Planner",
-  "greeting": "Hi, kitties!",
+  "greeting": "Hi, {{name}}!",
+  "greetingDefault": "Hi, kitties!",
   "disclaimer": "Deterministic nutrition support — does not replace veterinary care.",
   "nav": {
     "cats": "Cats",
@@ -8,27 +9,146 @@
     "plans": "Plans",
     "assistant": "Assistant"
   },
-  "pages": {
-    "cats": {
-      "title": "My Cats",
-      "description": "Clinical profile, BCS scale, and weight history (Sprint 2 & 5)."
-    },
-    "foods": {
-      "title": "Food & Safety",
-      "description": "Nutrition catalog and deterministic toxicity checker (Sprint 1 & 5)."
-    },
-    "plans": {
-      "title": "Plans & Calculator",
-      "description": "Code-calculated RER/DER, dry/wet bowl split, and versioned rollback (Sprint 2 & 5)."
-    },
-    "assistant": {
-      "title": "CatDiet Assistant",
-      "description": "Hybrid RAG with required citations, tool calling, and clinical guardrails (Sprint 4 & 5)."
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading...",
+    "years": "{{count}} yr",
+    "months": "{{count}} mo",
+    "neutered": "Neutered",
+    "intact": "Intact",
+    "male": "Male",
+    "female": "Female",
+    "unknown": "N/A",
+    "apiOffline": "Cannot reach local API ({{msg}}). Check that backend is running on :8000."
+  },
+  "goals": {
+    "maintenance": "Maintain",
+    "loss": "Weight loss",
+    "gain": "Gain",
+    "recovery": "Recovery",
+    "senior_support": "Senior"
+  },
+  "lifeStages": {
+    "kitten_young": "Kitten (<4mo)",
+    "kitten_older": "Kitten (5–12mo)",
+    "adult": "Adult",
+    "senior": "Senior"
+  },
+  "cats": {
+    "title": "My Cats",
+    "addNew": "New",
+    "emptyTitle": "No cats registered yet",
+    "emptySubtitle": "Add your first cat to compute safe calories, ideal weight, and feeding plans.",
+    "createFirst": "Add cat",
+    "weight": "Weight",
+    "ideal": "Ideal",
+    "goal": "Goal",
+    "bcsTitle": "Body Condition (BCS)",
+    "bcsOverweight": "{{value}}/9 • A bit chonky",
+    "bcsIdeal": "{{value}}/9 • Ideal weight",
+    "bcsLean": "{{value}}/9 • Lean",
+    "bcsNoteOverweight": "Mild overweight — gradual reduction recommended",
+    "bcsNoteIdeal": "Healthy body condition",
+    "bcsNoteLean": "Watch closely and check with your vet",
+    "trendTitle": "Weight Trend",
+    "trendTarget": "Target: {{value}} kg",
+    "trendEmpty": "Record at least 2 weigh-ins to view the trend line.",
+    "registerCheckin": "Log today's weight & mood",
+    "recentCheckins": "Recent check-ins",
+    "noCheckins": "No check-ins recorded yet.",
+    "tipFasting": "Fasting over 24h? Contact your veterinarian right away.",
+    "modalCreateTitle": "New kitty",
+    "modalCheckinTitle": "Log weight & mood",
+    "name": "Name",
+    "breed": "Breed",
+    "ageMonths": "Age (months)",
+    "weightKg": "Current weight (kg)",
+    "idealWeightKg": "Ideal weight (kg)",
+    "mealsPerDay": "Meals/day",
+    "conditions": "Clinical conditions (comma)",
+    "restrictions": "Restrictions (comma)",
+    "appetite": "Appetite",
+    "vomit": "Vomit",
+    "energy": "Energy",
+    "context": "Context",
+    "notes": "Notes",
+    "saveCheckin": "Save check-in",
+    "alertLevels": {
+      "none": "Normal",
+      "watch": "Watch",
+      "moderate": "Moderate",
+      "high": "Alert"
     }
   },
-  "sprint0": {
-    "badge": "Sprint 0 ready",
-    "healthLabel": "API status",
-    "checking": "Checking..."
+  "foods": {
+    "title": "Food & Safety",
+    "tabFoods": "Foods ({{count}})",
+    "tabToxics": "Toxics ({{count}})",
+    "searchPlaceholder": "Search food, brand, or ingredient...",
+    "checkerTitle": "Can I feed this to my cat?",
+    "checkerPlaceholder": "E.g. onion powder, garlic, grape, lily...",
+    "blockedCritical": "BLOCKED • CRITICAL",
+    "blockedHigh": "BLOCKED • HIGH RISK",
+    "caution": "CAUTION • AVOID",
+    "notListed": "NOT LISTED",
+    "notListedNote": "Not found in the curated toxicity table — verify with your vet if unsure.",
+    "filterAll": "All",
+    "filterDry": "Dry",
+    "filterWet": "Wet",
+    "filterTherapeutic": "Renal",
+    "filterComplete": "Complete",
+    "completeBadge": "Complete",
+    "complementaryBadge": "Complementary",
+    "phosphorusOk": "Phosphorus OK",
+    "lowPhosphorus": "Low phosphorus"
+  },
+  "plans": {
+    "title": "{{name}}'s Plan",
+    "needCat": "Add a cat in the Cats tab to build a feeding plan.",
+    "activeBadge": "v{{rev}} • Active",
+    "exactCodeBadge": "Calculated by code",
+    "perDay": "kcal/day",
+    "mealsPill": "{{count}} meals/day",
+    "bowlTitle": "Daily bowl",
+    "dryLabel": "Dry kibble",
+    "wetLabel": "Wet pouch",
+    "dryShort": "Dry",
+    "wetShort": "Wet",
+    "perMeal": "{{value}} g per meal",
+    "gramsDay": "{{value}} g/day",
+    "reasonPlaceholder": "Change reason (e.g. gradual adjustment)",
+    "saveNewPlan": "Create plan (v1)",
+    "saveRevision": "Save new version (v{{next}})",
+    "draftBanner": "Assistant draft loaded ({{dry}}/{{wet}} dry/wet).",
+    "historyTitle": "Change history",
+    "current": "(Current)",
+    "restore": "Restore",
+    "rollbackNote": "Restoring creates the next version without erasing history.",
+    "actor": {
+      "user": "You",
+      "assistant": "Assistant",
+      "rollback": "Rollback"
+    }
+  },
+  "assistant": {
+    "title": "CatDiet Assistant",
+    "emptyTitle": "Hi! How can I help with today's diet?",
+    "emptySubtitle": "I never calculate calories in my head: I run code tools and cite WSAVA, FEDIAF, AAFCO, and ASPCA sources.",
+    "toolsHeader": "{{count}} calculation(s) run by code",
+    "applyDraft": "Apply draft to Plan",
+    "evidenceTitle": "Where did this answer come from?",
+    "guardrailsOk": "Verified citations",
+    "codeMath": "Code math",
+    "quickMix": "Mix 70/30",
+    "quickGarlic": "Can I give garlic?",
+    "quickRenal": "Renal phosphorus?",
+    "quickMeds": "Antibiotic dose?",
+    "inputPlaceholder": "Ask about{{name}}'s diet...",
+    "fastingTip": "Fasting over 24h requires immediate veterinary care.",
+    "abstainedBadge": "Safe abstention",
+    "escalatedBadge": "Vet escalation",
+    "injectionBadge": "Safety block"
   }
 }

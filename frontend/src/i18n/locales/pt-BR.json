@@ -1,6 +1,7 @@
 {
   "appTitle": "CatDiet Planner",
-  "greeting": "Olá, gatinhos!",
+  "greeting": "Olá, {{name}}!",
+  "greetingDefault": "Olá, gatinhos!",
   "disclaimer": "Apoio nutricional determinístico — não substitui avaliação veterinária.",
   "nav": {
     "cats": "Gatos",
@@ -8,27 +9,146 @@
     "plans": "Planos",
     "assistant": "Assistente"
   },
-  "pages": {
-    "cats": {
-      "title": "Meus Gatos",
-      "description": "Cadastro clínico, escala BCS e histórico de peso (Sprint 2 & 5)."
-    },
-    "foods": {
-      "title": "Comida & Segurança",
-      "description": "Catálogo nutricional e verificador determinístico de tóxicos (Sprint 1 & 5)."
-    },
-    "plans": {
-      "title": "Planos & Calculadora",
-      "description": "RER/DER por código, tigelinha seca/úmida e rollback versionado (Sprint 2 & 5)."
-    },
-    "assistant": {
-      "title": "Assistente CatDiet",
-      "description": "RAG híbrido com citações obrigatórias, tool calling e guardrails clínicos (Sprint 4 & 5)."
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "loading": "Carregando...",
+    "years": "{{count}} anos",
+    "months": "{{count}} meses",
+    "neutered": "Castrado",
+    "intact": "Inteiro",
+    "male": "Macho",
+    "female": "Fêmea",
+    "unknown": "N/D",
+    "apiOffline": "Sem conexão com a API local ({{msg}}). Verifique se o backend está rodando em :8000."
+  },
+  "goals": {
+    "maintenance": "Manter",
+    "loss": "Emagrecer",
+    "gain": "Ganhar",
+    "recovery": "Recuperar",
+    "senior_support": "Sênior"
+  },
+  "lifeStages": {
+    "kitten_young": "Filhote (<4m)",
+    "kitten_older": "Filhote (5–12m)",
+    "adult": "Adulto",
+    "senior": "Sênior"
+  },
+  "cats": {
+    "title": "Meus Gatos",
+    "addNew": "Novo",
+    "emptyTitle": "Nenhum gatinho cadastrado ainda",
+    "emptySubtitle": "Cadastre o primeiro gato para calcular calorias, peso ideal e planos seguros.",
+    "createFirst": "Cadastrar gatinho",
+    "weight": "Peso",
+    "ideal": "Ideal",
+    "goal": "Meta",
+    "bcsTitle": "Escala Corporal (BCS)",
+    "bcsOverweight": "{{value}}/9 • Fofinho demais",
+    "bcsIdeal": "{{value}}/9 • Peso ideal",
+    "bcsLean": "{{value}}/9 • Magrinho",
+    "bcsNoteOverweight": "Sobrepeso leve — redução gradual recomendada",
+    "bcsNoteIdeal": "Condição corporal saudável",
+    "bcsNoteLean": "Atenção: avalie com veterinário",
+    "trendTitle": "Tendência de Peso",
+    "trendTarget": "Meta: {{value}} kg",
+    "trendEmpty": "Registre ao menos 2 pesagens para ver a curva de tendência.",
+    "registerCheckin": "Registrar peso e humor de hoje",
+    "recentCheckins": "Últimos registros",
+    "noCheckins": "Nenhum check-in registrado ainda.",
+    "tipFasting": "Jejum por mais de 24h? Fale com o veterinário na hora.",
+    "modalCreateTitle": "Novo gatinho",
+    "modalCheckinTitle": "Registrar peso e humor",
+    "name": "Nome",
+    "breed": "Raça",
+    "ageMonths": "Idade (meses)",
+    "weightKg": "Peso atual (kg)",
+    "idealWeightKg": "Peso ideal (kg)",
+    "mealsPerDay": "Refeições/dia",
+    "conditions": "Condições clínicas (vírgula)",
+    "restrictions": "Restrições (vírgula)",
+    "appetite": "Apetite",
+    "vomit": "Vômito",
+    "energy": "Energia",
+    "context": "Contexto",
+    "notes": "Notas",
+    "saveCheckin": "Salvar check-in",
+    "alertLevels": {
+      "none": "Normal",
+      "watch": "Atenção",
+      "moderate": "Moderado",
+      "high": "Alerta"
     }
   },
-  "sprint0": {
-    "badge": "Sprint 0 pronta",
-    "healthLabel": "Status da API",
-    "checking": "Verificando..."
+  "foods": {
+    "title": "Comida & Segurança",
+    "tabFoods": "Rações ({{count}})",
+    "tabToxics": "Tóxicos ({{count}})",
+    "searchPlaceholder": "Buscar ração, marca ou ingrediente...",
+    "checkerTitle": "Posso dar isso pro meu gato?",
+    "checkerPlaceholder": "Ex.: cebola em pó, garlic, uva, lírio...",
+    "blockedCritical": "PROIBIDO • CRÍTICO",
+    "blockedHigh": "PROIBIDO • ALTO RISCO",
+    "caution": "CAUTELA • EVITAR",
+    "notListed": "NÃO LISTADO",
+    "notListedNote": "Não consta na tabela de tóxicos curada — na dúvida clínica, confirme com o veterinário.",
+    "filterAll": "Todas",
+    "filterDry": "Seca",
+    "filterWet": "Úmida",
+    "filterTherapeutic": "Renal",
+    "filterComplete": "Completa",
+    "completeBadge": "Completa",
+    "complementaryBadge": "Complementar",
+    "phosphorusOk": "Fósforo OK",
+    "lowPhosphorus": "Baixo fósforo"
+  },
+  "plans": {
+    "title": "Plano de {{name}}",
+    "needCat": "Cadastre um gato na aba Gatos para montar o plano alimentar.",
+    "activeBadge": "v{{rev}} • Ativo",
+    "exactCodeBadge": "Cálculo exato por código",
+    "perDay": "kcal/dia",
+    "mealsPill": "{{count}} refeições/dia",
+    "bowlTitle": "Tigelinha do dia",
+    "dryLabel": "Ração seca",
+    "wetLabel": "Sachê úmido",
+    "dryShort": "Seca",
+    "wetShort": "Úmida",
+    "perMeal": "{{value}} g por refeição",
+    "gramsDay": "{{value}} g/dia",
+    "reasonPlaceholder": "Motivo da mudança (ex.: ajuste gradual)",
+    "saveNewPlan": "Criar plano (v1)",
+    "saveRevision": "Salvar nova versão (v{{next}})",
+    "draftBanner": "Rascunho do Assistente carregado ({{dry}}/{{wet}} seca/úmida).",
+    "historyTitle": "Histórico de mudanças",
+    "current": "(Atual)",
+    "restore": "Restaurar",
+    "rollbackNote": "Restaurar cria a próxima versão sem apagar o histórico.",
+    "actor": {
+      "user": "Você",
+      "assistant": "Assistente",
+      "rollback": "Rollback"
+    }
+  },
+  "assistant": {
+    "title": "Assistente CatDiet",
+    "emptyTitle": "Oi! Como posso ajudar na dieta hoje?",
+    "emptySubtitle": "Eu nunca calculo calorias de cabeça: uso ferramentas em código e cito fontes WSAVA, FEDIAF, AAFCO e ASPCA.",
+    "toolsHeader": "{{count}} cálculo(s) feitos por código",
+    "applyDraft": "Aplicar rascunho no Plano",
+    "evidenceTitle": "De onde veio essa resposta?",
+    "guardrailsOk": "Citações verificadas",
+    "codeMath": "Cálculo via código",
+    "quickMix": "Mix 70/30",
+    "quickGarlic": "Posso dar alho?",
+    "quickRenal": "Fósforo renal?",
+    "quickMeds": "Dose antibiótico?",
+    "inputPlaceholder": "Pergunte sobre a dieta{{name}}...",
+    "fastingTip": "Jejum acima de 24h exige veterinário imediatamente.",
+    "abstainedBadge": "Recusa segura",
+    "escalatedBadge": "Escalonamento vet",
+    "injectionBadge": "Bloqueio de segurança"
   }
 }
