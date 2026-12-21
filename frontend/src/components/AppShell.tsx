@@ -20,7 +20,7 @@ export function AppShell({ children }: AppShellProps) {
   const { t, i18n } = useTranslation();
   const { activeCat } = useAppContext();
   const isPt = i18n.language === 'pt-BR';
-  const avatar = activeCat ? avatarForCat(activeCat.name) : null;
+  const avatar = activeCat ? avatarForCat(activeCat.name, activeCat.avatar_key) : null;
 
   const setLocale = (locale: 'pt-BR' | 'en') => {
     void i18n.changeLanguage(locale);

@@ -11,6 +11,7 @@ export type GuardrailStatus = 'allowed' | 'escalated_vet' | 'blocked_injection' 
 export interface Cat {
   id: string;
   name: string;
+  avatar_key: string | null;
   sex: CatSex;
   breed: string | null;
   birth_date: string | null;
@@ -32,6 +33,7 @@ export interface Cat {
 
 export interface CatCreateInput {
   name: string;
+  avatar_key?: string | null;
   sex: CatSex;
   breed?: string | null;
   age_months: number;

@@ -21,6 +21,7 @@ ClinicalAlertLevel = Literal["none", "watch", "moderate", "high"]
 
 class CatCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    avatar_key: str | None = Field(default=None, max_length=40)
     sex: CatSex = "unknown"
     breed: str | None = Field(default=None, max_length=120)
     birth_date: date | None = None
@@ -40,6 +41,7 @@ class CatCreate(BaseModel):
 
 class CatUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    avatar_key: str | None = Field(default=None, max_length=40)
     sex: CatSex | None = None
     breed: str | None = Field(default=None, max_length=120)
     birth_date: date | None = None
@@ -64,6 +66,7 @@ class CatResponse(BaseModel):
 
     id: uuid.UUID
     name: str
+    avatar_key: str | None = None
     sex: CatSex
     breed: str | None
     birth_date: date | None

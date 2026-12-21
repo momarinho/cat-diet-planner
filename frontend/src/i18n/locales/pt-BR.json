@@ -62,6 +62,18 @@
     "modalCreateTitle": "Novo gatinho",
     "modalCheckinTitle": "Registrar peso e humor",
     "name": "Nome",
+    "avatarLabel": "Escolha o avatar",
+    "changeAvatar": "Trocar avatar",
+    "avatars": {
+      "orange_tabby": "Laranja",
+      "gray_tuxedo": "Frajola cinza",
+      "brown_tabby": "Tigrado",
+      "white": "Branco",
+      "black": "Preto",
+      "tortie": "Escaminha",
+      "calico": "Tricolor",
+      "siamese": "Siamês"
+    },
     "breed": "Raça",
     "ageMonths": "Idade (meses)",
     "weightKg": "Peso atual (kg)",

@@ -46,6 +46,7 @@ async def create_cat(
     cat = Cat(
         id=uuid.uuid4(),
         name=payload.name,
+        avatar_key=payload.avatar_key,
         sex=payload.sex,
         breed=payload.breed,
         birth_date=payload.birth_date,

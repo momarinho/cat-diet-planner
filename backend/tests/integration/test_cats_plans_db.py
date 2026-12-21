@@ -31,6 +31,7 @@ async def test_full_cat_weight_plan_revision_and_rollback_flow(
         "/api/v1/cats",
         json={
             "name": "Milo",
+            "avatar_key": "orange_tabby",
             "sex": "male",
             "breed": "SRD",
             "age_months": 48,

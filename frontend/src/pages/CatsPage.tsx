@@ -1,9 +1,9 @@
-import { Ban, Cat as CatIcon, Check, Droplets, Lightbulb, Plus, PlusCircle, X } from 'lucide-react';
+import { Ban, Cat as CatIcon, Check, Droplets, Lightbulb, Pencil, Plus, PlusCircle, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '../api/client';
-import { avatarForCat, useAppContext } from '../context/AppContext';
+import { avatarForCat, CAT_AVATARS, useAppContext, type CatAvatarKey } from '../context/AppContext';
 import type { ActivityLevel, CatSex, DietGoal, LifeStage, WeightRecord } from '../types/api';
 
 function formatWeight(value: number, lang: string): string {
@@ -106,11 +106,13 @@ export function CatsPage() {
   const [weights, setWeights] = useState<WeightRecord[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCheckinModal, setShowCheckinModal] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Create cat form state
   const [name, setName] = useState('');
+  const [avatarKey, setAvatarKey] = useState<CatAvatarKey>('orange_tabby');
   const [breed, setBreed] = useState('SRD');
   const [sex, setSex] = useState<CatSex>('male');
   const [ageMonths, setAgeMonths] = useState('48');
@@ -158,6 +160,7 @@ export function CatsPage() {
     try {
       const created = await api.createCat({
         name: name.trim(),
+        avatar_key: avatarKey,
         sex,
         breed: breed.trim() || null,
         age_months: Number(ageMonths),
@@ -212,6 +215,18 @@ export function CatsPage() {
     }
   };
 
+  const handleUpdateAvatar = async (nextKey: CatAvatarKey) => {
+    if (!activeCat) return;
+    setSaving(true);
+    try {
+      await api.updateCat(activeCat.id, { avatar_key: nextKey });
+      await refreshCats(activeCat.id);
+      setShowAvatarModal(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const bcsValue = activeCat?.bcs ?? null;
   const bcsBadgeClass =
     bcsValue !== null && bcsValue >= 7
@@ -249,7 +264,7 @@ export function CatsPage() {
       <div className="flex items-center gap-4 overflow-x-auto pb-1">
         {cats.map((cat) => {
           const selected = cat.id === activeCat?.id;
-          const img = avatarForCat(cat.name);
+          const img = avatarForCat(cat.name, cat.avatar_key);
           return (
             <button
               key={cat.id}
@@ -322,17 +337,27 @@ export function CatsPage() {
         <>
           <article className="bg-surface border border-outline rounded-lg p-5 shadow-card flex flex-col gap-4">
             <div className="flex items-center gap-3.5">
-              {avatarForCat(activeCat.name) ? (
-                <img
-                  src={avatarForCat(activeCat.name)!}
-                  alt={activeCat.name}
-                  className="w-14 h-14 rounded-full object-cover border-2 border-primary-container shrink-0"
-                />
-              ) : (
-                <div className="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
-                  <CatIcon className="w-7 h-7" />
-                </div>
-              )}
+              <button
+                type="button"
+                aria-label={t('cats.changeAvatar')}
+                onClick={() => setShowAvatarModal(true)}
+                className="relative shrink-0 group"
+              >
+                {avatarForCat(activeCat.name, activeCat.avatar_key) ? (
+                  <img
+                    src={avatarForCat(activeCat.name, activeCat.avatar_key)!}
+                    alt={activeCat.name}
+                    className="w-14 h-14 rounded-full object-cover border-2 border-primary-container"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                    <CatIcon className="w-7 h-7" />
+                  </div>
+                )}
+                <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface border border-outline text-on-surface-variant flex items-center justify-center shadow-sm group-hover:text-on-primary-container group-hover:bg-primary-container">
+                  <Pencil className="w-3 h-3" aria-hidden="true" />
+                </span>
+              </button>
               <div className="flex flex-col gap-0.5 min-w-0">
                 <h2 className="font-headline text-[18px] font-semibold text-on-surface truncate">
                   {activeCat.name}
@@ -545,6 +570,36 @@ export function CatsPage() {
             {formError && (
               <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">{formError}</p>
             )}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-bold text-on-surface">{t('cats.avatarLabel')}</span>
+              <div className="grid grid-cols-4 gap-2">
+                {CAT_AVATARS.map((item) => {
+                  const selected = avatarKey === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setAvatarKey(item.key)}
+                      className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
+                        selected
+                          ? 'border-primary bg-primary-container'
+                          : 'border-outline bg-surface hover:bg-surface-variant'
+                      }`}
+                    >
+                      <img
+                        src={item.src}
+                        alt={t(`cats.avatars.${item.key}`)}
+                        className="w-11 h-11 rounded-full object-cover"
+                      />
+                      <span className="text-[10px] font-bold text-on-surface leading-tight text-center">
+                        {t(`cats.avatars.${item.key}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.name')}
@@ -633,6 +688,50 @@ export function CatsPage() {
         </div>
       )}
 
+      {/* Change Avatar Bottom Sheet */}
+      {showAvatarModal && activeCat && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+          <div className="w-full max-w-[430px] bg-surface rounded-t-lg p-5 flex flex-col gap-3.5 border-t border-outline">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-[18px] font-semibold">
+                {t('cats.changeAvatar')} — {activeCat.name}
+              </h2>
+              <button type="button" onClick={() => setShowAvatarModal(false)} aria-label={t('common.close')}>
+                <X className="w-5 h-5 text-on-surface-variant" />
+              </button>
+            </div>
+            <div className="grid grid-cols-4 gap-2.5">
+              {CAT_AVATARS.map((item) => {
+                const selected = activeCat.avatar_key === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={selected}
+                    onClick={() => void handleUpdateAvatar(item.key)}
+                    className={`flex flex-col items-center gap-1 p-2 rounded-md border transition-colors ${
+                      selected
+                        ? 'border-primary bg-primary-container'
+                        : 'border-outline bg-surface hover:bg-surface-variant'
+                    }`}
+                  >
+                    <img
+                      src={item.src}
+                      alt={t(`cats.avatars.${item.key}`)}
+                      className="w-12 h-12 rounded-full object-cover"
+                    />
+                    <span className="text-[11px] font-bold text-on-surface leading-tight text-center">
+                      {t(`cats.avatars.${item.key}`)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Check-in Bottom Sheet */}
       {showCheckinModal && activeCat && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
@@ -651,6 +750,36 @@ export function CatsPage() {
             {formError && (
               <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">{formError}</p>
             )}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-bold text-on-surface">{t('cats.avatarLabel')}</span>
+              <div className="grid grid-cols-4 gap-2">
+                {CAT_AVATARS.map((item) => {
+                  const selected = avatarKey === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setAvatarKey(item.key)}
+                      className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
+                        selected
+                          ? 'border-primary bg-primary-container'
+                          : 'border-outline bg-surface hover:bg-surface-variant'
+                      }`}
+                    >
+                      <img
+                        src={item.src}
+                        alt={t(`cats.avatars.${item.key}`)}
+                        className="w-11 h-11 rounded-full object-cover"
+                      />
+                      <span className="text-[10px] font-bold text-on-surface leading-tight text-center">
+                        {t(`cats.avatars.${item.key}`)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.weightKg')}

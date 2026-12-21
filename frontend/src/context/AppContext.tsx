@@ -83,7 +83,24 @@ export function useAppContext(): AppContextValue {
   return ctx;
 }
 
-export function avatarForCat(name: string): string | null {
+export const CAT_AVATARS = [
+  { key: 'orange_tabby', src: '/assets/cat-milo.webp' },
+  { key: 'gray_tuxedo', src: '/assets/cat-luna.webp' },
+  { key: 'brown_tabby', src: '/assets/cat-brown-tabby.webp' },
+  { key: 'white', src: '/assets/cat-white.webp' },
+  { key: 'black', src: '/assets/cat-black.webp' },
+  { key: 'tortie', src: '/assets/cat-tortie.webp' },
+  { key: 'calico', src: '/assets/cat-calico.webp' },
+  { key: 'siamese', src: '/assets/cat-siamese.webp' },
+] as const;
+
+export type CatAvatarKey = (typeof CAT_AVATARS)[number]['key'];
+
+export function avatarForCat(name: string, avatarKey?: string | null): string | null {
+  if (avatarKey) {
+    const found = CAT_AVATARS.find((item) => item.key === avatarKey);
+    if (found) return found.src;
+  }
   const lower = name.trim().toLowerCase();
   if (lower.includes('milo')) return '/assets/cat-milo.webp';
   if (lower.includes('luna')) return '/assets/cat-luna.webp';

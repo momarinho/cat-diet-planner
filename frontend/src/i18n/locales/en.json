@@ -62,6 +62,18 @@
     "modalCreateTitle": "New kitty",
     "modalCheckinTitle": "Log weight & mood",
     "name": "Name",
+    "avatarLabel": "Choose avatar",
+    "changeAvatar": "Change avatar",
+    "avatars": {
+      "orange_tabby": "Orange",
+      "gray_tuxedo": "Gray tuxedo",
+      "brown_tabby": "Brown tabby",
+      "white": "White",
+      "black": "Black",
+      "tortie": "Tortie",
+      "calico": "Calico",
+      "siamese": "Siamese"
+    },
     "breed": "Breed",
     "ageMonths": "Age (months)",
     "weightKg": "Current weight (kg)",

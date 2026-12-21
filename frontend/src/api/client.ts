@@ -46,6 +46,8 @@ export const api = {
   listCats: () => request<{ items: Cat[]; total: number }>('/cats'),
   createCat: (payload: CatCreateInput) =>
     request<Cat>('/cats', { method: 'POST', body: JSON.stringify(payload) }),
+  updateCat: (catId: string, payload: Partial<CatCreateInput>) =>
+    request<Cat>(`/cats/${catId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
   listWeights: (catId: string) =>
     request<{ items: WeightRecord[]; total: number }>(`/cats/${catId}/weights`),
   createWeight: (catId: string, payload: WeightRecordCreateInput) =>
