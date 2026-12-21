@@ -1,0 +1,34 @@
+{
+  "appTitle": "CatDiet Planner",
+  "greeting": "Hi, kitties!",
+  "disclaimer": "Deterministic nutrition support — does not replace veterinary care.",
+  "nav": {
+    "cats": "Cats",
+    "foods": "Food",
+    "plans": "Plans",
+    "assistant": "Assistant"
+  },
+  "pages": {
+    "cats": {
+      "title": "My Cats",
+      "description": "Clinical profile, BCS scale, and weight history (Sprint 2 & 5)."
+    },
+    "foods": {
+      "title": "Food & Safety",
+      "description": "Nutrition catalog and deterministic toxicity checker (Sprint 1 & 5)."
+    },
+    "plans": {
+      "title": "Plans & Calculator",
+      "description": "Code-calculated RER/DER, dry/wet bowl split, and versioned rollback (Sprint 2 & 5)."
+    },
+    "assistant": {
+      "title": "CatDiet Assistant",
+      "description": "Hybrid RAG with required citations, tool calling, and clinical guardrails (Sprint 4 & 5)."
+    }
+  },
+  "sprint0": {
+    "badge": "Sprint 0 ready",
+    "healthLabel": "API status",
+    "checking": "Checking..."
+  }
+}

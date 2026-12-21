@@ -1,0 +1,403 @@
+[
+  {
+    "source_key": "aspca-toxicology-onion",
+    "canonical_name": "onion",
+    "aliases": [
+      "cebola",
+      "cebola em po",
+      "cebola em pó",
+      "cebola crua",
+      "cebola cozida",
+      "onion",
+      "onion powder",
+      "allium cepa",
+      "cebolinha"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_HEMOLYTIC_ANEMIA",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Pode causar dano oxidativo às hemácias e anemia hemolítica em gatos, mesmo em pequenas quantidades (inclusive em pó ou cozida).",
+      "en": "Can cause oxidative red blood cell damage and hemolytic anemia in cats, even in small amounts (including powdered or cooked forms)."
+    },
+    "recommended_action": {
+      "pt-BR": "Bloqueie da dieta imediatamente. Em caso de ingestão, procure atendimento veterinário.",
+      "en": "Remove from the diet immediately. Seek veterinary care if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/onion"
+  },
+  {
+    "source_key": "aspca-toxicology-garlic",
+    "canonical_name": "garlic",
+    "aliases": [
+      "alho",
+      "alho em po",
+      "alho em pó",
+      "alho cru",
+      "alho assado",
+      "garlic",
+      "garlic powder",
+      "allium sativum"
+    ],
+    "severity": "blocked_high",
+    "clinical_effects_code": "TOX_EFFECT_HEMOLYTIC_ANEMIA",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Compostos de enxofre do gênero Allium podem provocar irritação gastrointestinal e anemia hemolítica em felinos.",
+      "en": "Sulfur compounds from the Allium genus can cause gastrointestinal upset and hemolytic anemia in cats."
+    },
+    "recommended_action": {
+      "pt-BR": "Não utilize como tempero nem suplemento caseiro. Procure um veterinário se houver ingestão.",
+      "en": "Do not use as seasoning or homemade supplement. Contact a veterinarian if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/garlic"
+  },
+  {
+    "source_key": "aspca-toxicology-chives-leek",
+    "canonical_name": "chives_and_leek",
+    "aliases": [
+      "alho-poro",
+      "alho-poró",
+      "alho poro",
+      "cebolinha verde",
+      "chives",
+      "leek",
+      "leeks",
+      "scallion",
+      "shallot",
+      "chalota"
+    ],
+    "severity": "blocked_high",
+    "clinical_effects_code": "TOX_EFFECT_ALLIUM_OXIDATIVE_DAMAGE",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Assim como cebola e alho, plantas do gênero Allium podem causar anemia hemolítica e desconforto gastrointestinal.",
+      "en": "Like onion and garlic, Allium plants can cause hemolytic anemia and gastrointestinal distress."
+    },
+    "recommended_action": {
+      "pt-BR": "Evite completamente na alimentação felina. Procure orientação veterinária em caso de ingestão.",
+      "en": "Avoid completely in feline diets. Seek veterinary guidance if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/chives"
+  },
+  {
+    "source_key": "aspca-toxicology-grape",
+    "canonical_name": "grape",
+    "aliases": [
+      "uva",
+      "uvas",
+      "uva passa",
+      "uva-passa",
+      "passas",
+      "grape",
+      "grapes",
+      "raisin",
+      "raisins",
+      "sultana"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_RENAL_INJURY",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_EMERGENCY_VET",
+    "clinical_effects": {
+      "pt-BR": "Risco de vômitos e lesão renal aguda; não há dose segura estabelecida para felinos.",
+      "en": "Risk of vomiting and acute kidney injury; no safe threshold is established for cats."
+    },
+    "recommended_action": {
+      "pt-BR": "Bloqueio total. Em caso de ingestão, procure atendimento veterinário de urgência.",
+      "en": "Block completely. If ingested, seek urgent veterinary attention."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-lily",
+    "canonical_name": "lily",
+    "aliases": [
+      "lirio",
+      "lírio",
+      "lirios",
+      "lírios",
+      "polen de lirio",
+      "pólen de lírio",
+      "lily",
+      "lilies",
+      "easter lily",
+      "lilium",
+      "hemerocallis"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_ACUTE_RENAL_FAILURE",
+    "recommended_action_code": "TOX_ACTION_EMERGENCY_VET_IMMEDIATE",
+    "clinical_effects": {
+      "pt-BR": "Extremamente nefrotóxico para gatos. Mesmo pólen, folhas ou água do vaso podem causar insuficiência renal aguda fatal.",
+      "en": "Extremely nephrotoxic to cats. Even pollen, leaves, or vase water can trigger fatal acute kidney failure."
+    },
+    "recommended_action": {
+      "pt-BR": "Emergência veterinária imediata em qualquer suspeita de contato ou ingestão.",
+      "en": "Immediate veterinary emergency for any suspected exposure or ingestion."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/easter-lily"
+  },
+  {
+    "source_key": "aspca-toxicology-chocolate",
+    "canonical_name": "chocolate",
+    "aliases": [
+      "chocolate",
+      "chocolate amargo",
+      "chocolate ao leite",
+      "cacau",
+      "cacau em po",
+      "cacau em pó",
+      "cocoa",
+      "dark chocolate",
+      "theobromine",
+      "teobromina"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_METHYLXANTHINE_TOXICITY",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_EMERGENCY_VET",
+    "clinical_effects": {
+      "pt-BR": "Contém teobromina e cafeína, podendo causar vômitos, arritmias, tremores e convulsões.",
+      "en": "Contains theobromine and caffeine, which can trigger vomiting, arrhythmias, tremors, and seizures."
+    },
+    "recommended_action": {
+      "pt-BR": "Proibido na dieta. Em caso de ingestão, procure o veterinário imediatamente.",
+      "en": "Strictly prohibited. Seek immediate veterinary care if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-xylitol",
+    "canonical_name": "xylitol",
+    "aliases": [
+      "xilitol",
+      "xylitol",
+      "birch sugar",
+      "acucar de betula",
+      "açúcar de bétula"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_SEVERE_TOXICITY",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Adoçante de alto risco em pets, sem segurança comprovada em felinos e potencial de toxicidade sistêmica.",
+      "en": "High-risk sweetener for pets with no established safety in cats and potential systemic toxicity."
+    },
+    "recommended_action": {
+      "pt-BR": "Não oferecer alimentos adoçados artificialmente. Consulte o veterinário em caso de ingestão.",
+      "en": "Do not offer artificially sweetened foods. Consult a veterinarian if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-caffeine",
+    "canonical_name": "caffeine",
+    "aliases": [
+      "cafe",
+      "café",
+      "cafeina",
+      "cafeína",
+      "coffee",
+      "caffeine",
+      "cha preto",
+      "chá preto",
+      "black tea",
+      "energetico",
+      "energético"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_METHYLXANTHINE_TOXICITY",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_EMERGENCY_VET",
+    "clinical_effects": {
+      "pt-BR": "Estimulante tóxico que pode causar agitação, taquicardia, hipertermia e convulsões.",
+      "en": "Toxic stimulant that may cause restlessness, rapid heart rate, hyperthermia, and seizures."
+    },
+    "recommended_action": {
+      "pt-BR": "Mantenha totalmente fora do alcance e procure veterinário em caso de ingestão.",
+      "en": "Keep strictly out of reach and seek veterinary care if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-alcohol",
+    "canonical_name": "alcohol",
+    "aliases": [
+      "alcool",
+      "álcool",
+      "alcohol",
+      "etanol",
+      "ethanol",
+      "cerveja",
+      "vinho",
+      "beer",
+      "wine"
+    ],
+    "severity": "blocked_critical",
+    "clinical_effects_code": "TOX_EFFECT_CNS_DEPRESSION",
+    "recommended_action_code": "TOX_ACTION_EMERGENCY_VET_IMMEDIATE",
+    "clinical_effects": {
+      "pt-BR": "Pode causar depressão do sistema nervoso central, hipoglicemia, coma e risco de óbito mesmo em volumes pequenos.",
+      "en": "Can cause central nervous system depression, hypoglycemia, coma, and death even in small volumes."
+    },
+    "recommended_action": {
+      "pt-BR": "Emergência veterinária imediata em caso de ingestão.",
+      "en": "Immediate veterinary emergency if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-macadamia",
+    "canonical_name": "macadamia",
+    "aliases": [
+      "macadamia",
+      "macadâmia",
+      "noz macadamia",
+      "macadamia nut",
+      "macadamia nuts"
+    ],
+    "severity": "blocked_high",
+    "clinical_effects_code": "TOX_EFFECT_NEURO_GI_DISTRESS",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Associada a vômitos, fraqueza e letargia em animais de companhia; alto teor de gordura também eleva risco de pancreatite.",
+      "en": "Associated with vomiting, weakness, and lethargy in companion animals; high fat content also increases pancreatitis risk."
+    },
+    "recommended_action": {
+      "pt-BR": "Não oferecer. Monitore e consulte um veterinário se houver ingestão.",
+      "en": "Do not offer. Monitor and consult a veterinarian if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-raw-yeast",
+    "canonical_name": "raw_yeast_dough",
+    "aliases": [
+      "massa crua",
+      "massa de pao crua",
+      "massa de pão crua",
+      "fermento biologico cru",
+      "raw yeast dough",
+      "bread dough"
+    ],
+    "severity": "blocked_high",
+    "clinical_effects_code": "TOX_EFFECT_GASTRIC_EXPANSION_ETHANOL",
+    "recommended_action_code": "TOX_ACTION_EMERGENCY_VET_IMMEDIATE",
+    "clinical_effects": {
+      "pt-BR": "Fermenta no estômago podendo causar distensão gástrica grave e liberação de etanol.",
+      "en": "Ferments in the stomach and may cause severe gastric distension and ethanol production."
+    },
+    "recommended_action": {
+      "pt-BR": "Não oferecer massa crua. Em caso de ingestão, procure atendimento veterinário urgente.",
+      "en": "Do not feed raw dough. Seek urgent veterinary care if ingested."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-avocado",
+    "canonical_name": "avocado",
+    "aliases": [
+      "abacate",
+      "avocado",
+      "guacamole",
+      "persin"
+    ],
+    "severity": "caution",
+    "clinical_effects_code": "TOX_EFFECT_GI_UPSET_HIGH_FAT",
+    "recommended_action_code": "TOX_ACTION_AVOID_AND_MONITOR",
+    "clinical_effects": {
+      "pt-BR": "Contém persina e alto teor de gordura; embora gatos sejam menos sensíveis que aves, pode causar vômitos e diarreia.",
+      "en": "Contains persin and high fat; although cats are less sensitive than birds, it can cause vomiting and diarrhea."
+    },
+    "recommended_action": {
+      "pt-BR": "Evite incluir na dieta felina e prefira alimentos formulados e balanceados.",
+      "en": "Avoid adding to feline diets and prefer complete, balanced foods."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/avocado"
+  },
+  {
+    "source_key": "aspca-toxicology-cooked-bones",
+    "canonical_name": "cooked_bones",
+    "aliases": [
+      "osso cozido",
+      "ossos cozidos",
+      "osso de frango cozido",
+      "cooked bone",
+      "cooked bones"
+    ],
+    "severity": "blocked_high",
+    "clinical_effects_code": "TOX_EFFECT_GI_PERFORATION_RISK",
+    "recommended_action_code": "TOX_ACTION_BLOCK_AND_VET_IF_INGESTED",
+    "clinical_effects": {
+      "pt-BR": "Ossos cozidos lascam facilmente, gerando risco de engasgo, obstrução ou perfuração gastrointestinal.",
+      "en": "Cooked bones splinter easily, posing risks of choking, obstruction, or gastrointestinal perforation."
+    },
+    "recommended_action": {
+      "pt-BR": "Nunca ofereça ossos cozidos. Procure veterinário se houver sinais de dor, engasgo ou vômito.",
+      "en": "Never offer cooked bones. Seek veterinary care for pain, choking, or vomiting."
+    },
+    "source_name": "FEDIAF / Veterinary Safety",
+    "source_url": "https://europeanpetfood.org/"
+  },
+  {
+    "source_key": "aspca-toxicology-milk",
+    "canonical_name": "milk_lactose",
+    "aliases": [
+      "leite",
+      "leite de vaca",
+      "milk",
+      "cow milk",
+      "lactose",
+      "creme de leite"
+    ],
+    "severity": "caution",
+    "clinical_effects_code": "TOX_EFFECT_LACTOSE_INTOLERANCE",
+    "recommended_action_code": "TOX_ACTION_AVOID_AND_MONITOR",
+    "clinical_effects": {
+      "pt-BR": "A maioria dos gatos adultos tem baixa produção de lactase, o que pode causar diarreia e desconforto abdominal.",
+      "en": "Most adult cats produce low levels of lactase, which can lead to diarrhea and abdominal discomfort."
+    },
+    "recommended_action": {
+      "pt-BR": "Evite leite de vaca; ofereça sempre água fresca e dieta felina completa.",
+      "en": "Avoid cow's milk; always provide fresh water and a complete feline diet."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  {
+    "source_key": "aspca-toxicology-high-salt",
+    "canonical_name": "excess_salt",
+    "aliases": [
+      "sal em excesso",
+      "sal refinado",
+      "tempero pronto",
+      "caldo de galinha industrializado",
+      "shoyu",
+      "soy sauce",
+      "high salt"
+    ],
+    "severity": "caution",
+    "clinical_effects_code": "TOX_EFFECT_SODIUM_ION_IMBALANCE",
+    "recommended_action_code": "TOX_ACTION_AVOID_AND_MONITOR",
+    "clinical_effects": {
+      "pt-BR": "Excesso de sódio (especialmente em temperos prontos e shoyu) pode causar sede excessiva, vômitos e desequilíbrio eletrolítico.",
+      "en": "Excess sodium (especially in seasonings and soy sauce) can cause excessive thirst, vomiting, and electrolyte imbalance."
+    },
+    "recommended_action": {
+      "pt-BR": "Não tempere alimentos para gatos com sal ou caldos industrializados.",
+      "en": "Do not season cat food with salt or commercial bouillon."
+    },
+    "source_name": "ASPCA Animal Poison Control",
+    "source_url": "https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  }
+]

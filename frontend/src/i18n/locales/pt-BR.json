@@ -1,0 +1,34 @@
+{
+  "appTitle": "CatDiet Planner",
+  "greeting": "Olá, gatinhos!",
+  "disclaimer": "Apoio nutricional determinístico — não substitui avaliação veterinária.",
+  "nav": {
+    "cats": "Gatos",
+    "foods": "Comida",
+    "plans": "Planos",
+    "assistant": "Assistente"
+  },
+  "pages": {
+    "cats": {
+      "title": "Meus Gatos",
+      "description": "Cadastro clínico, escala BCS e histórico de peso (Sprint 2 & 5)."
+    },
+    "foods": {
+      "title": "Comida & Segurança",
+      "description": "Catálogo nutricional e verificador determinístico de tóxicos (Sprint 1 & 5)."
+    },
+    "plans": {
+      "title": "Planos & Calculadora",
+      "description": "RER/DER por código, tigelinha seca/úmida e rollback versionado (Sprint 2 & 5)."
+    },
+    "assistant": {
+      "title": "Assistente CatDiet",
+      "description": "RAG híbrido com citações obrigatórias, tool calling e guardrails clínicos (Sprint 4 & 5)."
+    }
+  },
+  "sprint0": {
+    "badge": "Sprint 0 pronta",
+    "healthLabel": "Status da API",
+    "checking": "Verificando..."
+  }
+}
