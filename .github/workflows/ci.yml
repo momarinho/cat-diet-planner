@@ -46,6 +46,8 @@ jobs:
         run: uv run alembic upgrade head && uv run python -m scripts.seed_catalog && uv run python -m scripts.seed_knowledge
       - name: Test (Pytest)
         run: uv run pytest
+      - name: Evals (deterministic CI suite)
+        run: uv run python -m tests.evals.run_evals --mode ci
 
   frontend:
     runs-on: ubuntu-latest

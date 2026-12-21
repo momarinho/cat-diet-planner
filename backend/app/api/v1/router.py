@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app.api.v1.assistant import router as assistant_router
 from app.api.v1.calculator import router as calculator_router
 from app.api.v1.cats import router as cats_router
 from app.api.v1.foods import router as foods_router
@@ -14,3 +15,4 @@ api_router.include_router(foods_router)
 api_router.include_router(cats_router)
 api_router.include_router(plans_router)
 api_router.include_router(knowledge_router)
+api_router.include_router(assistant_router)
