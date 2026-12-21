@@ -42,8 +42,8 @@ jobs:
         run: uv run ruff check . && uv run ruff format --check .
       - name: Typecheck (mypy)
         run: uv run mypy app tests
-      - name: Run migrations & seed catalog
-        run: uv run alembic upgrade head && uv run python -m scripts.seed_catalog
+      - name: Run migrations & seed catalog + knowledge
+        run: uv run alembic upgrade head && uv run python -m scripts.seed_catalog && uv run python -m scripts.seed_knowledge
       - name: Test (Pytest)
         run: uv run pytest
 

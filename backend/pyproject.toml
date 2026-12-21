@@ -42,7 +42,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["alembic/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["pgvector.*"]
+module = ["pgvector.*", "yaml"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
