@@ -15,6 +15,9 @@ db-up:
 migrate:
 	cd backend && uv run alembic upgrade head
 
+seed:
+	cd backend && uv run python -m scripts.seed_catalog
+
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .
 
