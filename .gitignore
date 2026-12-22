@@ -25,6 +25,8 @@ build/
 node_modules/
 frontend/dist/
 frontend/coverage/
+frontend/test-results/
+frontend/playwright-report/
 *.tsbuildinfo
 npm-debug.log*
 yarn-error.log*
