@@ -1,10 +1,10 @@
-import { Lock, RotateCcw, Soup, UtensilsCrossed } from 'lucide-react';
+import { Check, Lock, RotateCcw, Soup, UtensilsCrossed } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '../api/client';
 import { useAppContext } from '../context/AppContext';
-import type { DietPlan, PlanPreviewResponse } from '../types/api';
+import type { DietPlan, DietPlanRevision, PlanPreviewResponse } from '../types/api';
 
 function fmt(val: number, lang: string, digits = 1): string {
   return val.toLocaleString(lang === 'en' ? 'en-US' : 'pt-BR', {
@@ -13,16 +13,59 @@ function fmt(val: number, lang: string, digits = 1): string {
   });
 }
 
+function describeItemDiffs(
+  curr: DietPlanRevision,
+  prev: DietPlanRevision | undefined,
+  lang: string,
+  dryLabel: string,
+  wetLabel: string,
+): string[] {
+  if (!prev) return [];
+  const lines: string[] = [];
+  if (curr.meals_per_day !== prev.meals_per_day) {
+    lines.push(`${prev.meals_per_day} → ${curr.meals_per_day}x`);
+  }
+  const prevDry = prev.items.find((i) => i.kcal_per_100g >= 200);
+  const currDry = curr.items.find((i) => i.kcal_per_100g >= 200);
+  if (prevDry && currDry && prevDry.grams_per_day !== currDry.grams_per_day) {
+    lines.push(
+      `${dryLabel}: ${fmt(prevDry.grams_per_day, lang)}g → ${fmt(currDry.grams_per_day, lang)}g`,
+    );
+  }
+  const prevWet = prev.items.find((i) => i.kcal_per_100g < 200);
+  const currWet = curr.items.find((i) => i.kcal_per_100g < 200);
+  if (prevWet && currWet && prevWet.grams_per_day !== currWet.grams_per_day) {
+    lines.push(
+      `${wetLabel}: ${fmt(prevWet.grams_per_day, lang)}g → ${fmt(currWet.grams_per_day, lang)}g`,
+    );
+  }
+  return lines;
+}
+
 export function PlansPage() {
   const { t, i18n } = useTranslation();
-  const { activeCat, foods, draftPlan, setDraftPlan } = useAppContext();
+  const {
+    activeCat,
+    foods,
+    draftPlan,
+    setDraftPlan,
+    selectedFoodForPlan,
+    setSelectedFoodForPlan,
+    showToast,
+  } = useAppContext();
 
   const dryOptions = useMemo(
-    () => foods.filter((f) => f.category === 'dry' || (f.category === 'therapeutic' && f.kcal_per_100g >= 200)),
+    () =>
+      foods.filter(
+        (f) => f.category === 'dry' || (f.category === 'therapeutic' && f.kcal_per_100g >= 200),
+      ),
     [foods],
   );
   const wetOptions = useMemo(
-    () => foods.filter((f) => f.category === 'wet' || (f.category === 'therapeutic' && f.kcal_per_100g < 200)),
+    () =>
+      foods.filter(
+        (f) => f.category === 'wet' || (f.category === 'therapeutic' && f.kcal_per_100g < 200),
+      ),
     [foods],
   );
 
@@ -32,20 +75,32 @@ export function PlansPage() {
   const [mealsPerDay, setMealsPerDay] = useState(3);
   const [changeReason, setChangeReason] = useState('');
   const [plans, setPlans] = useState<DietPlan[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [preview, setPreview] = useState<PlanPreviewResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [bannerText, setBannerText] = useState<string | null>(null);
   const [usedAssistantDraft, setUsedAssistantDraft] = useState(false);
 
-  const activePlan = plans.find((p) => p.is_active) ?? plans[0] ?? null;
+  const activePlan =
+    plans.find((p) => p.id === selectedPlanId) ??
+    plans.find((p) => p.is_active) ??
+    plans[0] ??
+    null;
   const currentRev = activePlan?.revisions[0] ?? null;
 
   const loadPlans = useCallback(async (catId: string) => {
     try {
       const res = await api.listCatPlans(catId);
       setPlans(res.items);
+      setSelectedPlanId((prev) =>
+        prev && res.items.some((p) => p.id === prev)
+          ? prev
+          : (res.items.find((p) => p.is_active)?.id ?? res.items[0]?.id ?? null),
+      );
     } catch {
       setPlans([]);
+      setSelectedPlanId(null);
     }
   }, []);
 
@@ -53,13 +108,13 @@ export function PlansPage() {
     if (!activeCat) {
       setPlans([]);
       setPreview(null);
+      setSelectedPlanId(null);
       return;
     }
     setMealsPerDay(activeCat.preferred_meals_per_day);
     void loadPlans(activeCat.id);
   }, [activeCat, loadPlans]);
 
-  // Apply draft handed off from AssistantPage
   useEffect(() => {
     if (draftPlan) {
       setDrySlug(draftPlan.dry_food_slug);
@@ -68,11 +123,28 @@ export function PlansPage() {
       setMealsPerDay(draftPlan.meals_per_day);
       setChangeReason('Rascunho aplicado do Assistente IA');
       setUsedAssistantDraft(true);
+      setBannerText(
+        t('plans.draftBanner', {
+          dry: Math.round(draftPlan.dry_share_pct),
+          wet: 100 - Math.round(draftPlan.dry_share_pct),
+        }),
+      );
       setDraftPlan(null);
     }
-  }, [draftPlan, setDraftPlan]);
+  }, [draftPlan, setDraftPlan, t]);
 
-  // Always compute preview deterministically via backend API
+  useEffect(() => {
+    if (selectedFoodForPlan) {
+      if (selectedFoodForPlan.kcalPer100g >= 200) {
+        setDrySlug(selectedFoodForPlan.slug);
+      } else {
+        setWetSlug(selectedFoodForPlan.slug);
+      }
+      setBannerText(t('plans.foodPickedBanner', { name: selectedFoodForPlan.slug }));
+      setSelectedFoodForPlan(null);
+    }
+  }, [selectedFoodForPlan, setSelectedFoodForPlan, t]);
+
   useEffect(() => {
     if (!activeCat || dryOptions.length === 0 || wetOptions.length === 0) return;
     const validDry = dryOptions.some((f) => f.slug === drySlug) ? drySlug : dryOptions[0].slug;
@@ -107,8 +179,7 @@ export function PlansPage() {
     setError(null);
     try {
       const reason =
-        changeReason.trim() ||
-        `Mix ${dryShare}/${100 - dryShare} (${mealsPerDay} refeições/dia)`;
+        changeReason.trim() || `Mix ${dryShare}/${100 - dryShare} (${mealsPerDay} refeições/dia)`;
       if (activePlan) {
         await api.addRevision(activePlan.id, {
           dry_food_slug: drySlug,
@@ -132,7 +203,9 @@ export function PlansPage() {
       }
       setChangeReason('');
       setUsedAssistantDraft(false);
+      setBannerText(null);
       await loadPlans(activeCat.id);
+      showToast(t('plans.toastSaved'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save error');
     } finally {
@@ -147,8 +220,23 @@ export function PlansPage() {
     try {
       await api.rollbackPlan(activePlan.id, revisionId);
       await loadPlans(activeCat.id);
+      showToast(t('plans.toastRolledBack'));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Rollback error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleActivatePlan = async (planId: string) => {
+    if (!activeCat) return;
+    setSaving(true);
+    try {
+      await api.activatePlan(planId);
+      await loadPlans(activeCat.id);
+      showToast(t('plans.planActivated'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Activate error');
     } finally {
       setSaving(false);
     }
@@ -177,26 +265,62 @@ export function PlansPage() {
         <h1 className="font-headline text-[22px] font-semibold text-on-surface">
           {t('plans.title', { name: activeCat.name })}
         </h1>
-        {currentRev && (
+        {currentRev && activePlan?.is_active && (
           <span className="px-2.5 py-0.5 rounded-full bg-safe-container text-on-safe-container text-[12px] font-bold tabular-nums shrink-0">
             {t('plans.activeBadge', { rev: currentRev.revision_number })}
           </span>
         )}
       </div>
 
-      {usedAssistantDraft && (
+      {plans.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+          {plans.map((p) => {
+            const isSelected = activePlan?.id === p.id;
+            return (
+              <div key={p.id} className="inline-flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlanId(p.id)}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-bold border ${
+                    isSelected
+                      ? 'bg-primary text-on-primary border-primary'
+                      : 'bg-surface text-on-surface border-outline'
+                  }`}
+                >
+                  {p.is_active && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                  <span>{p.name}</span>
+                </button>
+                {!p.is_active && isSelected && (
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleActivatePlan(p.id)}
+                    className="px-2.5 py-1 rounded-full bg-safe-container text-on-safe-container text-[11px] font-bold"
+                  >
+                    {t('plans.activate')}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {bannerText && (
         <div className="rounded-md bg-secondary-container border border-outline px-3.5 py-2.5 text-[13px] text-on-secondary-container font-semibold">
-          {t('plans.draftBanner', { dry: dryShare, wet: 100 - dryShare })}
+          {bannerText}
         </div>
       )}
 
       {error && (
-        <div role="alert" className="rounded-md bg-critical-container border border-critical p-3 text-[13px] text-on-critical-container">
+        <div
+          role="alert"
+          className="rounded-md bg-critical-container border border-critical p-3 text-[13px] text-on-critical-container"
+        >
           {error}
         </div>
       )}
 
-      {/* Hero Deterministic Energy Card */}
       <article className="bg-secondary-container border border-outline rounded-lg p-5 shadow-card flex flex-col gap-3.5">
         <span className="inline-flex self-start items-center gap-1.5 px-3 py-1 rounded-full bg-surface text-on-secondary-container text-[12px] font-bold">
           <Lock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -205,12 +329,15 @@ export function PlansPage() {
 
         <div className="flex flex-col gap-1">
           <span className="font-display text-[30px] leading-tight font-semibold text-on-surface tabular-nums">
-            {preview ? `${fmt(preview.target_kcal_per_day, i18n.language)} ${t('plans.perDay')}` : '—'}
+            {preview
+              ? `${fmt(preview.target_kcal_per_day, i18n.language)} ${t('plans.perDay')}`
+              : '—'}
           </span>
           {preview && (
             <span className="inline-flex self-start px-3 py-1 rounded-full bg-surface/80 font-mono text-[11px] text-on-secondary-container tabular-nums">
               RER {fmt(preview.rer_kcal, i18n.language)} x {preview.der_factor.toFixed(1)} ={' '}
-              {fmt(preview.target_kcal_per_day, i18n.language)} ({preview.calculation_meta.basis_weight_kg} kg{' '}
+              {fmt(preview.target_kcal_per_day, i18n.language)} (
+              {preview.calculation_meta.basis_weight_kg} kg{' '}
               {preview.calculation_meta.basis_weight_source})
             </span>
           )}
@@ -243,20 +370,20 @@ export function PlansPage() {
         </div>
 
         {preview && preview.safety_warnings.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
+          <div className="flex flex-col gap-1.5 pt-1">
             {preview.safety_warnings.map((code) => (
               <span
                 key={code}
-                className="px-2.5 py-0.5 rounded-full bg-caution-container text-on-caution-container text-[11px] font-mono"
+                title={code}
+                className="px-3 py-1.5 rounded-md bg-caution-container text-on-caution-container text-[12px] font-semibold"
               >
-                {code}
+                {t(`warnings.${code}`, { defaultValue: code })}
               </span>
             ))}
           </div>
         )}
       </article>
 
-      {/* Daily Bowl Builder Card */}
       <article className="bg-surface border border-outline rounded-lg p-5 shadow-card flex flex-col gap-4">
         <h2 className="font-headline text-[18px] font-semibold text-on-surface">
           {t('plans.bowlTitle')}
@@ -296,15 +423,20 @@ export function PlansPage() {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between text-[12px] font-bold tabular-nums">
             <span className="text-on-primary-container">
-              {dryShare}% {t('plans.dryShort')} ({dryItem ? fmt(dryItem.kcal_per_day, i18n.language) : '0'} kcal)
+              {dryShare}% {t('plans.dryShort')} (
+              {dryItem ? fmt(dryItem.kcal_per_day, i18n.language) : '0'} kcal)
             </span>
             <span className="text-on-secondary-container">
-              {100 - dryShare}% {t('plans.wetShort')} ({wetItem ? fmt(wetItem.kcal_per_day, i18n.language) : '0'} kcal)
+              {100 - dryShare}% {t('plans.wetShort')} (
+              {wetItem ? fmt(wetItem.kcal_per_day, i18n.language) : '0'} kcal)
             </span>
           </div>
           <div className="h-4 rounded-full bg-surface-variant overflow-hidden flex border border-outline">
             <div className="h-full bg-primary transition-all" style={{ width: `${dryShare}%` }} />
-            <div className="h-full bg-secondary transition-all" style={{ width: `${100 - dryShare}%` }} />
+            <div
+              className="h-full bg-secondary transition-all"
+              style={{ width: `${100 - dryShare}%` }}
+            />
           </div>
           <input
             type="range"
@@ -367,7 +499,6 @@ export function PlansPage() {
         </button>
       </article>
 
-      {/* Version History & Rollback Card */}
       {activePlan && (
         <article className="bg-surface border border-outline rounded-lg p-5 shadow-card flex flex-col gap-3.5">
           <h2 className="font-headline text-[16px] font-semibold text-on-surface">
@@ -376,9 +507,17 @@ export function PlansPage() {
 
           <div className="flex flex-col gap-3">
             {activePlan.revisions.map((rev, idx) => {
+              const prevRev = activePlan.revisions[idx + 1];
               const isCurrent = rev.id === activePlan.current_revision_id;
-              const dryPct = rev.items.find((i) => i.category === 'dry')?.share_kcal_pct ?? 0;
+              const dryPct = rev.items.find((i) => i.kcal_per_100g >= 200)?.share_kcal_pct ?? 0;
               const wetPct = 100 - dryPct;
+              const diffLines = describeItemDiffs(
+                rev,
+                prevRev,
+                i18n.language,
+                t('plans.dryShort'),
+                t('plans.wetShort'),
+              );
               const dotClass = isCurrent
                 ? 'bg-safe'
                 : rev.actor_type === 'rollback'
@@ -400,18 +539,34 @@ export function PlansPage() {
                       </span>
                     </div>
                     <p className="text-[12px] text-on-surface-variant truncate">{rev.change_reason}</p>
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-1.5 tabular-nums">
-                        <span className="text-[13px] text-on-surface-variant">
-                          {fmt(rev.target_kcal_per_day, i18n.language)} kcal ({Math.round(dryPct)}/{Math.round(wetPct)})
-                        </span>
-                        {rev.diff_from_previous && rev.diff_from_previous.kcal_delta !== 0 && (
+                    {rev.diff_from_previous && (
+                      <div className="flex flex-wrap gap-1 tabular-nums">
+                        {rev.diff_from_previous.kcal_delta !== 0 && (
                           <span className="px-2 py-0.5 rounded-full bg-buttercream text-on-buttercream text-[11px] font-bold">
                             {rev.diff_from_previous.kcal_delta > 0 ? '+' : ''}
                             {fmt(rev.diff_from_previous.kcal_delta, i18n.language)} kcal
                           </span>
                         )}
+                        {rev.diff_from_previous.food_slugs_changed && (
+                          <span className="px-2 py-0.5 rounded-full bg-lavender-milk text-on-lavender-milk text-[11px] font-bold">
+                            {t('plans.diffFoods')}
+                          </span>
+                        )}
+                        {diffLines.map((line) => (
+                          <span
+                            key={line}
+                            className="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface text-[11px] font-mono"
+                          >
+                            {line}
+                          </span>
+                        ))}
                       </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+                      <span className="text-[13px] text-on-surface-variant tabular-nums">
+                        {fmt(rev.target_kcal_per_day, i18n.language)} kcal ({Math.round(dryPct)}/
+                        {Math.round(wetPct)})
+                      </span>
                       {!isCurrent && (
                         <button
                           type="button"

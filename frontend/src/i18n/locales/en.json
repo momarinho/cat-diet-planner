@@ -13,6 +13,8 @@
     "save": "Save",
     "cancel": "Cancel",
     "close": "Close",
+    "delete": "Delete",
+    "confirmDelete": "Confirm delete",
     "loading": "Loading...",
     "years": "{{count}} yr",
     "months": "{{count}} mo",
@@ -21,6 +23,9 @@
     "male": "Male",
     "female": "Female",
     "unknown": "N/A",
+    "sex": "Sex",
+    "lifeStage": "Life stage",
+    "activity": "Activity",
     "apiOffline": "Cannot reach local API ({{msg}}). Check that backend is running on :8000."
   },
   "goals": {
@@ -36,16 +41,68 @@
     "adult": "Adult",
     "senior": "Senior"
   },
+  "activityLevels": {
+    "sedentary": "Sedentary",
+    "moderate": "Moderate",
+    "active": "Active"
+  },
+  "checkIn": {
+    "contexts": {
+      "fasting": "Fasting",
+      "after_meal": "After meal",
+      "different_scale": "Different scale"
+    },
+    "appetites": {
+      "normal": "Normal",
+      "reduced": "Reduced",
+      "poor": "Poor / refused",
+      "high": "High"
+    },
+    "vomits": {
+      "none": "None",
+      "occasional": "Occasional",
+      "frequent": "Frequent"
+    },
+    "energies": {
+      "normal": "Normal",
+      "high": "High",
+      "low": "Low"
+    }
+  },
+  "warnings": {
+    "IDEAL_WEIGHT_BASIS_USED": "Calculated from ideal weight to avoid overfeeding.",
+    "LOSS_WITHOUT_IDEAL_WEIGHT": "Set an ideal weight for a more accurate weight-loss target.",
+    "WEIGHT_LOW_REVIEW": "Low weight range — review with your veterinarian.",
+    "WEIGHT_HIGH_MONITOR": "High weight range — monitor calories closely.",
+    "BCS_UNDERWEIGHT_VET_CHECK": "Low BCS: veterinary evaluation recommended.",
+    "BCS_OVERWEIGHT_ALERT": "High BCS (overweight): aim for gradual reduction.",
+    "KITTEN_WEIGHT_LOSS_UNSAFE": "Restrictive weight loss is unsafe for kittens.",
+    "RECOVERY_VET_SUPERVISION": "Recovery diets require veterinary supervision.",
+    "CHRONIC_CONDITION_VET_SUPERVISION": "Chronic condition noted: confirm changes with your vet.",
+    "INCOMPLETE_FOOD_INCLUDED": "Includes a complementary food (not complete & balanced).",
+    "TOXIC_INGREDIENT_BLOCKED": "Toxic ingredient detected and blocked."
+  },
   "cats": {
     "title": "My Cats",
     "addNew": "New",
+    "editProfile": "Edit profile",
     "emptyTitle": "No cats registered yet",
     "emptySubtitle": "Add your first cat to compute safe calories, ideal weight, and feeding plans.",
     "createFirst": "Add cat",
+    "loadDemo": "Explore with Milo & Luna",
+    "demoLoaded": "Milo & Luna loaded with sample records!",
     "weight": "Weight",
     "ideal": "Ideal",
     "goal": "Goal",
     "bcsTitle": "Body Condition (BCS)",
+    "bcsHelp": "Understand BCS scale",
+    "bcsGuideTitle": "Quick BCS guide (1–9)",
+    "bcsGuide": {
+      "lean": "1–3 • Lean: ribs and spine easily visible; pronounced waist tuck.",
+      "ideal": "4–5 • Ideal: ribs easily felt without excess fat; gentle waist.",
+      "overweight": "6–7 • Overweight: fat layer over ribs; waist barely visible.",
+      "obese": "8–9 • Obese: ribs hard to feel; rounded belly."
+    },
     "bcsOverweight": "{{value}}/9 • A bit chonky",
     "bcsIdeal": "{{value}}/9 • Ideal weight",
     "bcsLean": "{{value}}/9 • Lean",
@@ -60,7 +117,9 @@
     "noCheckins": "No check-ins recorded yet.",
     "tipFasting": "Fasting over 24h? Contact your veterinarian right away.",
     "modalCreateTitle": "New kitty",
+    "modalEditTitle": "Edit profile",
     "modalCheckinTitle": "Log weight & mood",
+    "deleteConfirmText": "Delete {{name}} and all weight history and plans?",
     "name": "Name",
     "avatarLabel": "Choose avatar",
     "changeAvatar": "Change avatar",
@@ -87,6 +146,11 @@
     "context": "Context",
     "notes": "Notes",
     "saveCheckin": "Save check-in",
+    "toastCreated": "{{name}} added!",
+    "toastUpdated": "{{name}}'s profile updated!",
+    "toastDeleted": "{{name}} removed.",
+    "toastAvatar": "Avatar updated!",
+    "toastCheckin": "Check-in saved!",
     "alertLevels": {
       "none": "Normal",
       "watch": "Watch",
@@ -114,12 +178,36 @@
     "completeBadge": "Complete",
     "complementaryBadge": "Complementary",
     "phosphorusOk": "Phosphorus OK",
-    "lowPhosphorus": "Low phosphorus"
+    "lowPhosphorus": "Low phosphorus",
+    "categories": {
+      "dry": "Dry",
+      "wet": "Wet",
+      "therapeutic": "Therapeutic",
+      "natural": "Natural",
+      "treat": "Treat"
+    },
+    "details": {
+      "useInPlan": "Use in plan",
+      "sentToPlan": "{{name}} selected for the plan!",
+      "energy": "Energy",
+      "protein": "Protein",
+      "fat": "Fat",
+      "fiber": "Fiber",
+      "moisture": "Moisture",
+      "carbs": "Carbs",
+      "phosphorus": "Phosphorus",
+      "sodium": "Sodium",
+      "ingredients": "Ingredients",
+      "source": "Source",
+      "treatNote": "Treats and complementary foods should stay under 10% of daily calories."
+    }
   },
   "plans": {
     "title": "{{name}}'s Plan",
     "needCat": "Add a cat in the Cats tab to build a feeding plan.",
     "activeBadge": "v{{rev}} • Active",
+    "activate": "Activate",
+    "planActivated": "Plan activated!",
     "exactCodeBadge": "Calculated by code",
     "perDay": "kcal/day",
     "mealsPill": "{{count}} meals/day",
@@ -134,10 +222,16 @@
     "saveNewPlan": "Create plan (v1)",
     "saveRevision": "Save new version (v{{next}})",
     "draftBanner": "Assistant draft loaded ({{dry}}/{{wet}} dry/wet).",
+    "foodPickedBanner": "Food loaded from catalog: {{name}}.",
     "historyTitle": "Change history",
     "current": "(Current)",
     "restore": "Restore",
     "rollbackNote": "Restoring creates the next version without erasing history.",
+    "diffMeals": "Meals changed",
+    "diffFoods": "Foods changed",
+    "diffShare": "Dry/wet split changed",
+    "toastSaved": "New version saved!",
+    "toastRolledBack": "Version restored into a new revision!",
     "actor": {
       "user": "You",
       "assistant": "Assistant",
@@ -146,6 +240,8 @@
   },
   "assistant": {
     "title": "CatDiet Assistant",
+    "newChat": "New chat",
+    "chatCleared": "Chat cleared!",
     "emptyTitle": "Hi! How can I help with today's diet?",
     "emptySubtitle": "I never calculate calories in my head: I run code tools and cite WSAVA, FEDIAF, AAFCO, and ASPCA sources.",
     "toolsHeader": "{{count}} calculation(s) run by code",

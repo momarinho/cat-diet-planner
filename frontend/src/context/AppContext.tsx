@@ -1,7 +1,33 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { api } from '../api/client';
-import type { Cat, DraftPlanSuggestion, FoodItem } from '../types/api';
+import { Toast, type ToastMessage, type ToastTone } from '../components/Toast';
+import type {
+  AssistantChatResponse,
+  Cat,
+  DraftPlanSuggestion,
+  FoodItem,
+} from '../types/api';
+
+export interface ChatTurn {
+  id: string;
+  userMessage: string;
+  response: AssistantChatResponse;
+}
+
+export interface SelectedFoodForPlan {
+  slug: string;
+  category: FoodItem['category'];
+  kcalPer100g: number;
+}
 
 interface AppContextValue {
   cats: Cat[];
@@ -13,6 +39,12 @@ interface AppContextValue {
   apiError: string | null;
   draftPlan: DraftPlanSuggestion | null;
   setDraftPlan: (draft: DraftPlanSuggestion | null) => void;
+  selectedFoodForPlan: SelectedFoodForPlan | null;
+  setSelectedFoodForPlan: (food: SelectedFoodForPlan | null) => void;
+  getChatTurns: (catKey: string) => ChatTurn[];
+  appendChatTurn: (catKey: string, turn: ChatTurn) => void;
+  clearChatTurns: (catKey: string) => void;
+  showToast: (text: string, tone?: ToastTone) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -24,6 +56,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [loadingCats, setLoadingCats] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
   const [draftPlan, setDraftPlan] = useState<DraftPlanSuggestion | null>(null);
+  const [selectedFoodForPlan, setSelectedFoodForPlan] = useState<SelectedFoodForPlan | null>(null);
+  const [chatTurnsByCat, setChatTurnsByCat] = useState<Record<string, ChatTurn[]>>({});
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((text: string, tone: ToastTone = 'safe') => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    setToast({ id: Date.now(), text, tone });
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const refreshCats = useCallback(async (selectId?: string) => {
     try {
@@ -56,6 +111,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
   }, [refreshCats]);
 
+  const getChatTurns = useCallback(
+    (catKey: string) => chatTurnsByCat[catKey] ?? [],
+    [chatTurnsByCat],
+  );
+
+  const appendChatTurn = useCallback((catKey: string, turn: ChatTurn) => {
+    setChatTurnsByCat((prev) => ({
+      ...prev,
+      [catKey]: [...(prev[catKey] ?? []), turn],
+    }));
+  }, []);
+
+  const clearChatTurns = useCallback((catKey: string) => {
+    setChatTurnsByCat((prev) => {
+      const next = { ...prev };
+      delete next[catKey];
+      return next;
+    });
+  }, []);
+
   const activeCat = cats.find((cat) => cat.id === activeCatId) ?? null;
 
   return (
@@ -70,9 +145,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
         apiError,
         draftPlan,
         setDraftPlan,
+        selectedFoodForPlan,
+        setSelectedFoodForPlan,
+        getChatTurns,
+        appendChatTurn,
+        clearChatTurns,
+        showToast,
       }}
     >
       {children}
+      <Toast toast={toast} />
     </AppContext.Provider>
   );
 }

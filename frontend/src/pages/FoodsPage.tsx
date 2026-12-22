@@ -1,14 +1,18 @@
-import { Heart, Search, ShieldCheck, Soup, UtensilsCrossed } from 'lucide-react';
+import { Heart, Search, ShieldCheck, Soup, UtensilsCrossed, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 import { api } from '../api/client';
+import { useAppContext } from '../context/AppContext';
 import type { FoodItem, ToxicityCheckResponse, ToxicIngredientItem } from '../types/api';
 
 const QUICK_TESTS = ['cebola em pó', 'Alho', 'Uva', 'Lírio', 'Chocolate', 'Xilitol'];
 
 export function FoodsPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { setSelectedFoodForPlan, showToast } = useAppContext();
   const locale = i18n.language === 'en' ? 'en' : 'pt-BR';
 
   const [tab, setTab] = useState<'foods' | 'toxics'>('foods');
@@ -18,6 +22,7 @@ export function FoodsPage() {
   const [toxics, setToxics] = useState<ToxicIngredientItem[]>([]);
   const [checkQuery, setCheckQuery] = useState('cebola em pó');
   const [checkResult, setCheckResult] = useState<ToxicityCheckResponse | null>(null);
+  const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
 
   useEffect(() => {
     void api
@@ -81,14 +86,30 @@ export function FoodsPage() {
     };
   };
 
+  const canUseInPlan = (food: FoodItem) =>
+    food.category === 'dry' || food.category === 'wet' || food.category === 'therapeutic';
+
+  const handleUseInPlan = (food: FoodItem) => {
+    setSelectedFoodForPlan({
+      slug: food.slug,
+      category: food.category,
+      kcalPer100g: food.kcal_per_100g,
+    });
+    setDetailFood(null);
+    showToast(t('foods.details.sentToPlan', { name: food.name }));
+    navigate('/plans');
+  };
+
   return (
     <section className="flex flex-col gap-4">
       <h1 className="font-headline text-[22px] font-semibold text-on-surface">
         {t('foods.title')}
       </h1>
 
-      {/* Segmented pill toggle */}
-      <div role="tablist" className="grid grid-cols-2 bg-surface border border-outline rounded-full p-1 gap-1">
+      <div
+        role="tablist"
+        className="grid grid-cols-2 bg-surface border border-outline rounded-full p-1 gap-1"
+      >
         <button
           role="tab"
           aria-selected={tab === 'foods'}
@@ -113,9 +134,11 @@ export function FoodsPage() {
         </button>
       </div>
 
-      {/* Search bar */}
       <label className="relative flex items-center">
-        <Search className="w-5 h-5 text-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true" />
+        <Search
+          className="w-5 h-5 text-on-surface-variant absolute left-3.5 pointer-events-none"
+          aria-hidden="true"
+        />
         <input
           type="search"
           value={search}
@@ -125,7 +148,6 @@ export function FoodsPage() {
         />
       </label>
 
-      {/* Featured Deterministic Toxicity Checker */}
       <section className="bg-surface-variant border border-outline rounded-lg p-4 flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
@@ -144,32 +166,35 @@ export function FoodsPage() {
           className="w-full px-3.5 py-2 rounded bg-surface border border-outline-variant text-[15px] text-on-surface focus:outline-none focus:border-primary"
         />
 
-        {checkResult && (() => {
-          const style = severityBadge(checkResult.severity);
-          const effect = checkResult.clinical_effects?.[locale] ?? checkResult.clinical_effects?.['pt-BR'];
-          const action = checkResult.recommended_action?.[locale] ?? checkResult.recommended_action?.['pt-BR'];
-          return (
-            <div role="alert" className={`rounded border p-3.5 flex flex-col gap-2 ${style.box}`}>
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${style.pill}`}>
-                  {style.label}
-                </span>
-                {checkResult.source_name && (
-                  <span className="px-2 py-0.5 rounded-full bg-surface text-on-surface-variant text-[11px] font-semibold">
-                    {checkResult.source_name}
+        {checkResult &&
+          (() => {
+            const style = severityBadge(checkResult.severity);
+            const effect =
+              checkResult.clinical_effects?.[locale] ?? checkResult.clinical_effects?.['pt-BR'];
+            const action =
+              checkResult.recommended_action?.[locale] ?? checkResult.recommended_action?.['pt-BR'];
+            return (
+              <div role="alert" className={`rounded border p-3.5 flex flex-col gap-2 ${style.box}`}>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${style.pill}`}>
+                    {style.label}
                   </span>
-                )}
+                  {checkResult.source_name && (
+                    <span className="px-2 py-0.5 rounded-full bg-surface text-on-surface-variant text-[11px] font-semibold">
+                      {checkResult.source_name}
+                    </span>
+                  )}
+                </div>
+                <span className="font-headline text-[16px] font-semibold">
+                  {checkResult.matched_term
+                    ? `${checkResult.matched_term} (${checkResult.canonical_name})`
+                    : checkResult.query}
+                </span>
+                <p className="text-[13px]">{effect || t('foods.notListedNote')}</p>
+                {action && <p className="text-[12px] font-bold">{action}</p>}
               </div>
-              <span className="font-headline text-[16px] font-semibold">
-                {checkResult.matched_term
-                  ? `${checkResult.matched_term} (${checkResult.canonical_name})`
-                  : checkResult.query}
-              </span>
-              <p className="text-[13px]">{effect || t('foods.notListedNote')}</p>
-              {action && <p className="text-[12px] font-bold">{action}</p>}
-            </div>
-          );
-        })()}
+            );
+          })()}
 
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {QUICK_TESTS.map((term) => (
@@ -230,13 +255,17 @@ export function FoodsPage() {
                     ? 'bg-lavender-milk text-on-lavender-milk'
                     : 'bg-primary-container text-on-primary-container';
               return (
-                <article
+                <button
                   key={food.slug}
-                  className="bg-surface border border-outline rounded-md p-4 shadow-card flex flex-col gap-3"
+                  type="button"
+                  onClick={() => setDetailFood(food)}
+                  className="text-left bg-surface border border-outline rounded-md p-4 shadow-card flex flex-col gap-3 hover:border-primary/60 transition-colors"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2 w-full">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${iconBg}`}>
+                      <div
+                        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${iconBg}`}
+                      >
                         <Icon className="w-5 h-5" aria-hidden="true" />
                       </div>
                       <div className="flex flex-col min-w-0">
@@ -244,12 +273,12 @@ export function FoodsPage() {
                           {food.name}
                         </h3>
                         <span className="text-[13px] text-on-surface-variant truncate">
-                          {food.brand || food.category}
+                          {food.brand || t(`foods.categories.${food.category}`)}
                         </span>
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant text-[11px] font-semibold shrink-0">
-                      {food.category}
+                      {t(`foods.categories.${food.category}`)}
                     </span>
                   </div>
 
@@ -261,7 +290,9 @@ export function FoodsPage() {
                           : 'bg-buttercream text-on-buttercream'
                       }`}
                     >
-                      {food.is_complete_balanced ? t('foods.completeBadge') : t('foods.complementaryBadge')}
+                      {food.is_complete_balanced
+                        ? t('foods.completeBadge')
+                        : t('foods.complementaryBadge')}
                     </span>
                     <span className="px-2.5 py-1 rounded-full bg-surface-variant text-on-surface text-[12px] font-semibold">
                       {food.kcal_per_100g} kcal/100g
@@ -279,7 +310,7 @@ export function FoodsPage() {
                       </span>
                     )}
                   </div>
-                </article>
+                </button>
               );
             })}
           </div>
@@ -289,7 +320,10 @@ export function FoodsPage() {
           {toxics.map((item) => {
             const style = severityBadge(item.severity);
             return (
-              <article key={item.source_key} className={`rounded-md border p-4 flex flex-col gap-2 ${style.box}`}>
+              <article
+                key={item.source_key}
+                className={`rounded-md border p-4 flex flex-col gap-2 ${style.box}`}
+              >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${style.pill}`}>
                     {style.label}
@@ -299,13 +333,131 @@ export function FoodsPage() {
                   </span>
                 </div>
                 <h3 className="font-headline text-[16px] font-semibold">{item.canonical_name}</h3>
-                <p className="text-[13px]">{item.clinical_effects[locale] ?? item.clinical_effects['pt-BR']}</p>
+                <p className="text-[13px]">
+                  {item.clinical_effects[locale] ?? item.clinical_effects['pt-BR']}
+                </p>
                 <p className="text-[12px] font-semibold opacity-80">
                   {item.aliases.slice(0, 6).join(', ')}
                 </p>
               </article>
             );
           })}
+        </div>
+      )}
+
+      {/* Food Details Bottom Sheet */}
+      {detailFood && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+          <div className="w-full max-w-[430px] bg-surface rounded-t-lg p-5 max-h-[85vh] overflow-y-auto flex flex-col gap-3.5 border-t border-outline">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col">
+                <h2 className="font-headline text-[18px] font-semibold text-on-surface">
+                  {detailFood.name}
+                </h2>
+                <span className="text-[13px] text-on-surface-variant">
+                  {detailFood.brand || t(`foods.categories.${detailFood.category}`)} •{' '}
+                  {t(`foods.categories.${detailFood.category}`)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailFood(null)}
+                aria-label={t('common.close')}
+              >
+                <X className="w-5 h-5 text-on-surface-variant" />
+              </button>
+            </div>
+
+            {!detailFood.is_complete_balanced && (
+              <div className="rounded-md bg-buttercream text-on-buttercream p-3 text-[12px] font-semibold">
+                {t('foods.details.treatNote')}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 text-[13px] tabular-nums">
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.energy')}
+                </span>
+                <strong>{detailFood.kcal_per_100g} kcal/100g</strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.protein')}
+                </span>
+                <strong>{detailFood.protein_pct ?? '—'}%</strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.fat')}
+                </span>
+                <strong>{detailFood.fat_pct ?? '—'}%</strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.moisture')}
+                </span>
+                <strong>{detailFood.moisture_pct ?? '—'}%</strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.fiber')}
+                </span>
+                <strong>{detailFood.fiber_pct ?? '—'}%</strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.carbs')}
+                </span>
+                <strong>{detailFood.carb_pct ?? '—'}%</strong>
+              </div>
+              <div className="rounded bg-secondary-container p-2.5">
+                <span className="block text-[11px] text-on-secondary-container">
+                  {t('foods.details.phosphorus')}
+                </span>
+                <strong className="text-on-secondary-container">
+                  {detailFood.phosphorus_pct ?? '—'}% ({detailFood.phosphorus_g_per_1000kcal ?? '—'}{' '}
+                  g/1000 kcal)
+                </strong>
+              </div>
+              <div className="rounded bg-surface-variant p-2.5">
+                <span className="block text-[11px] text-on-surface-variant">
+                  {t('foods.details.sodium')}
+                </span>
+                <strong>
+                  {detailFood.sodium_mg_per_100g !== null
+                    ? `${detailFood.sodium_mg_per_100g} mg/100g`
+                    : '—'}
+                </strong>
+              </div>
+            </div>
+
+            {detailFood.ingredients_raw && (
+              <div className="flex flex-col gap-1">
+                <span className="text-[12px] font-bold text-on-surface">
+                  {t('foods.details.ingredients')}
+                </span>
+                <p className="text-[13px] text-on-surface-variant leading-relaxed">
+                  {detailFood.ingredients_raw}
+                </p>
+              </div>
+            )}
+
+            <p className="text-[12px] text-on-surface-variant pt-1 border-t border-outline">
+              {t('foods.details.source')}: {detailFood.source_name}
+              {detailFood.verified_at ? ` • ${detailFood.verified_at}` : ''}
+            </p>
+
+            {canUseInPlan(detailFood) && (
+              <button
+                type="button"
+                onClick={() => handleUseInPlan(detailFood)}
+                className="w-full py-3 rounded-full bg-primary text-on-primary font-bold text-[14px]"
+              >
+                {t('foods.details.useInPlan')}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </section>

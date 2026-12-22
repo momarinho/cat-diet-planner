@@ -1,4 +1,17 @@
-import { Ban, Cat as CatIcon, Check, Droplets, Lightbulb, Pencil, Plus, PlusCircle, X } from 'lucide-react';
+import {
+  Ban,
+  Cat as CatIcon,
+  Check,
+  Droplets,
+  HelpCircle,
+  Lightbulb,
+  Pencil,
+  Plus,
+  PlusCircle,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -48,9 +61,7 @@ function WeightChart({
   const plotH = height - padTop - padBottom;
 
   const toX = (idx: number) =>
-    chronological.length === 1
-      ? width / 2
-      : padX + (idx / (chronological.length - 1)) * plotW;
+    chronological.length === 1 ? width / 2 : padX + (idx / (chronological.length - 1)) * plotW;
   const toY = (val: number) => padTop + ((maxVal - val) / span) * plotH;
 
   const linePath = chronological
@@ -71,7 +82,14 @@ function WeightChart({
             strokeWidth="1.5"
             strokeDasharray="5 4"
           />
-          <rect x={width - 108} y={Math.max(2, targetY - 18)} width="84" height="17" rx="8.5" fill="#E3F4EC" />
+          <rect
+            x={width - 108}
+            y={Math.max(2, targetY - 18)}
+            width="84"
+            height="17"
+            rx="8.5"
+            fill="#E3F4EC"
+          />
           <text
             x={width - 66}
             y={Math.max(13, targetY - 6)}
@@ -80,11 +98,20 @@ function WeightChart({
             fontSize="10"
             fontWeight="700"
           >
-            {t('cats.trendTarget', { value: idealWeight?.toFixed(1).replace('.', lang === 'en' ? '.' : ',') })}
+            {t('cats.trendTarget', {
+              value: idealWeight?.toFixed(1).replace('.', lang === 'en' ? '.' : ','),
+            })}
           </text>
         </>
       )}
-      <path d={linePath} fill="none" stroke="#E07A5F" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d={linePath}
+        fill="none"
+        stroke="#E07A5F"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       {chronological.map((r, i) => (
         <circle
           key={r.id}
@@ -102,15 +129,18 @@ function WeightChart({
 
 export function CatsPage() {
   const { t, i18n } = useTranslation();
-  const { cats, activeCat, setActiveCatId, refreshCats, loadingCats, apiError } = useAppContext();
+  const { cats, activeCat, setActiveCatId, refreshCats, loadingCats, apiError, showToast } =
+    useAppContext();
   const [weights, setWeights] = useState<WeightRecord[]>([]);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
   const [showCheckinModal, setShowCheckinModal] = useState(false);
   const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [showBcsGuide, setShowBcsGuide] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Create cat form state
+  // Create/Edit cat form state
   const [name, setName] = useState('');
   const [avatarKey, setAvatarKey] = useState<CatAvatarKey>('orange_tabby');
   const [breed, setBreed] = useState('SRD');
@@ -153,37 +183,201 @@ export function CatsPage() {
     }
   }, [activeCat, loadWeights]);
 
-  const handleCreateCat = async (e: FormEvent) => {
+  const openCreateModal = () => {
+    setFormError(null);
+    setConfirmDelete(false);
+    setName('');
+    setAvatarKey('orange_tabby');
+    setBreed('SRD');
+    setSex('male');
+    setAgeMonths('48');
+    setWeightKg('4.8');
+    setIdealWeightKg('4.2');
+    setBcs('7');
+    setNeutered(true);
+    setLifeStage('adult');
+    setGoal('loss');
+    setActivityLevel('sedentary');
+    setMealsPerDay('3');
+    setConditions('');
+    setRestrictions('');
+    setFormMode('create');
+  };
+
+  const openEditModal = () => {
+    if (!activeCat) return;
+    setFormError(null);
+    setConfirmDelete(false);
+    setName(activeCat.name);
+    setAvatarKey((activeCat.avatar_key as CatAvatarKey | null) ?? 'orange_tabby');
+    setBreed(activeCat.breed ?? '');
+    setSex(activeCat.sex);
+    setAgeMonths(String(activeCat.age_months));
+    setWeightKg(String(activeCat.weight_kg));
+    setIdealWeightKg(activeCat.ideal_weight_kg !== null ? String(activeCat.ideal_weight_kg) : '');
+    setBcs(activeCat.bcs !== null ? String(activeCat.bcs) : '');
+    setNeutered(activeCat.neutered);
+    setLifeStage(activeCat.life_stage);
+    setGoal(activeCat.goal);
+    setActivityLevel(activeCat.activity_level);
+    setMealsPerDay(String(activeCat.preferred_meals_per_day));
+    setConditions(activeCat.clinical_conditions.join(', '));
+    setRestrictions(activeCat.restrictions.join(', '));
+    setFormMode('edit');
+  };
+
+  const handleSubmitCat = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setFormError(null);
+    const payload = {
+      name: name.trim(),
+      avatar_key: avatarKey,
+      sex,
+      breed: breed.trim() || null,
+      age_months: Number(ageMonths),
+      weight_kg: Number(weightKg.replace(',', '.')),
+      ideal_weight_kg: idealWeightKg ? Number(idealWeightKg.replace(',', '.')) : null,
+      bcs: bcs ? Number(bcs) : null,
+      neutered,
+      life_stage: lifeStage,
+      goal,
+      activity_level: activityLevel,
+      preferred_meals_per_day: Number(mealsPerDay),
+      clinical_conditions: conditions
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      restrictions: restrictions
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    };
     try {
-      const created = await api.createCat({
-        name: name.trim(),
-        avatar_key: avatarKey,
-        sex,
-        breed: breed.trim() || null,
-        age_months: Number(ageMonths),
-        weight_kg: Number(weightKg.replace(',', '.')),
-        ideal_weight_kg: idealWeightKg ? Number(idealWeightKg.replace(',', '.')) : null,
-        bcs: bcs ? Number(bcs) : null,
-        neutered,
-        life_stage: lifeStage,
-        goal,
-        activity_level: activityLevel,
-        preferred_meals_per_day: Number(mealsPerDay),
-        clinical_conditions: conditions
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
-        restrictions: restrictions
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
+      if (formMode === 'edit' && activeCat) {
+        await api.updateCat(activeCat.id, payload);
+        await refreshCats(activeCat.id);
+        showToast(t('cats.toastUpdated', { name: payload.name }));
+      } else {
+        const created = await api.createCat(payload);
+        await refreshCats(created.id);
+        showToast(t('cats.toastCreated', { name: created.name }));
+      }
+      setFormMode(null);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteCat = async () => {
+    if (!activeCat) return;
+    setSaving(true);
+    try {
+      const deletedName = activeCat.name;
+      await api.deleteCat(activeCat.id);
+      setFormMode(null);
+      setConfirmDelete(false);
+      await refreshCats();
+      showToast(t('cats.toastDeleted', { name: deletedName }), 'info');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleLoadDemo = async () => {
+    setSaving(true);
+    setFormError(null);
+    try {
+      const milo = await api.createCat({
+        name: 'Milo',
+        avatar_key: 'orange_tabby',
+        sex: 'male',
+        breed: 'SRD',
+        age_months: 48,
+        weight_kg: 4.95,
+        ideal_weight_kg: 4.2,
+        bcs: 7,
+        neutered: true,
+        life_stage: 'adult',
+        goal: 'loss',
+        activity_level: 'sedentary',
+        preferred_meals_per_day: 3,
+        clinical_conditions: ['urinary'],
+        restrictions: ['frango'],
       });
-      await refreshCats(created.id);
-      setName('');
-      setShowCreateModal(false);
+      const dayMs = 86_400_000;
+      const now = Date.now();
+      await api.createWeight(milo.id, {
+        recorded_at: new Date(now - 30 * dayMs).toISOString(),
+        weight_kg: 4.95,
+        context: 'fasting',
+        appetite: 'normal',
+        energy: 'normal',
+      });
+      await api.createWeight(milo.id, {
+        recorded_at: new Date(now - 14 * dayMs).toISOString(),
+        weight_kg: 4.88,
+        context: 'fasting',
+        appetite: 'reduced',
+        energy: 'normal',
+      });
+      await api.createWeight(milo.id, {
+        recorded_at: new Date(now).toISOString(),
+        weight_kg: 4.8,
+        context: 'fasting',
+        appetite: 'normal',
+        energy: 'high',
+      });
+      await api.createPlan(milo.id, {
+        name: 'Plano perda gradual',
+        dry_food_slug: 'dry-adult-salmon-360',
+        wet_food_slug: 'wet-pouch-salmon-85',
+        dry_share_pct: 65,
+        meals_per_day: 3,
+        change_reason: 'Plano inicial 65/35',
+        actor_type: 'user',
+        activate: true,
+      });
+
+      const luna = await api.createCat({
+        name: 'Luna',
+        avatar_key: 'gray_tuxedo',
+        sex: 'female',
+        breed: 'SRD',
+        age_months: 30,
+        weight_kg: 3.7,
+        ideal_weight_kg: 3.7,
+        bcs: 5,
+        neutered: true,
+        life_stage: 'adult',
+        goal: 'maintenance',
+        activity_level: 'moderate',
+        preferred_meals_per_day: 3,
+        clinical_conditions: [],
+        restrictions: [],
+      });
+      await api.createWeight(luna.id, {
+        recorded_at: new Date(now - 10 * dayMs).toISOString(),
+        weight_kg: 3.72,
+        context: 'fasting',
+        appetite: 'normal',
+        energy: 'high',
+      });
+      await api.createWeight(luna.id, {
+        recorded_at: new Date(now).toISOString(),
+        weight_kg: 3.7,
+        context: 'fasting',
+        appetite: 'normal',
+        energy: 'normal',
+      });
+
+      await refreshCats(milo.id);
+      await loadWeights(milo.id);
+      showToast(t('cats.demoLoaded'));
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Error');
     } finally {
@@ -208,6 +402,7 @@ export function CatsPage() {
       await Promise.all([refreshCats(activeCat.id), loadWeights(activeCat.id)]);
       setNotes('');
       setShowCheckinModal(false);
+      showToast(t('cats.toastCheckin'));
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Error');
     } finally {
@@ -222,6 +417,7 @@ export function CatsPage() {
       await api.updateCat(activeCat.id, { avatar_key: nextKey });
       await refreshCats(activeCat.id);
       setShowAvatarModal(false);
+      showToast(t('cats.toastAvatar'));
     } finally {
       setSaving(false);
     }
@@ -235,6 +431,8 @@ export function CatsPage() {
         ? 'bg-critical-container text-on-critical-container'
         : 'bg-safe-container text-on-safe-container';
 
+  const labelFor = (prefix: string, val: string) => t(`${prefix}.${val}`, { defaultValue: val });
+
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -244,10 +442,7 @@ export function CatsPage() {
         <button
           type="button"
           aria-label={t('cats.createFirst')}
-          onClick={() => {
-            setFormError(null);
-            setShowCreateModal(true);
-          }}
+          onClick={openCreateModal}
           className="w-9 h-9 rounded-full bg-primary-container text-on-primary-container border border-outline flex items-center justify-center shadow-card"
         >
           <Plus className="w-5 h-5" aria-hidden="true" />
@@ -255,7 +450,10 @@ export function CatsPage() {
       </div>
 
       {apiError && (
-        <div role="alert" className="rounded-md bg-critical-container border border-critical p-3 text-[13px] text-on-critical-container">
+        <div
+          role="alert"
+          className="rounded-md bg-critical-container border border-critical p-3 text-[13px] text-on-critical-container"
+        >
           {t('common.apiOffline', { msg: apiError })}
         </div>
       )}
@@ -303,10 +501,7 @@ export function CatsPage() {
 
         <button
           type="button"
-          onClick={() => {
-            setFormError(null);
-            setShowCreateModal(true);
-          }}
+          onClick={openCreateModal}
           className="flex flex-col items-center gap-1.5 shrink-0"
         >
           <div className="w-16 h-16 rounded-full border-2 border-dashed border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant">
@@ -323,56 +518,77 @@ export function CatsPage() {
           </div>
           <h2 className="font-headline text-[18px] font-semibold">{t('cats.emptyTitle')}</h2>
           <p className="text-[14px] text-on-surface-variant">{t('cats.emptySubtitle')}</p>
-          <button
-            type="button"
-            onClick={() => setShowCreateModal(true)}
-            className="px-5 py-2.5 rounded-full bg-primary text-on-primary font-bold text-[14px]"
-          >
-            {t('cats.createFirst')}
-          </button>
+          <div className="flex flex-col gap-2 w-full pt-1">
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="w-full px-5 py-2.5 rounded-full bg-primary text-on-primary font-bold text-[14px]"
+            >
+              {t('cats.createFirst')}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void handleLoadDemo()}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-secondary-container text-on-secondary-container font-bold text-[14px] disabled:opacity-60"
+            >
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span>{saving ? t('common.loading') : t('cats.loadDemo')}</span>
+            </button>
+          </div>
         </article>
       )}
 
       {activeCat && (
         <>
           <article className="bg-surface border border-outline rounded-lg p-5 shadow-card flex flex-col gap-4">
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <button
+                  type="button"
+                  aria-label={t('cats.changeAvatar')}
+                  onClick={() => setShowAvatarModal(true)}
+                  className="relative shrink-0 group"
+                >
+                  {avatarForCat(activeCat.name, activeCat.avatar_key) ? (
+                    <img
+                      src={avatarForCat(activeCat.name, activeCat.avatar_key)!}
+                      alt={activeCat.name}
+                      className="w-14 h-14 rounded-full object-cover border-2 border-primary-container"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+                      <CatIcon className="w-7 h-7" />
+                    </div>
+                  )}
+                  <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface border border-outline text-on-surface-variant flex items-center justify-center shadow-sm group-hover:text-on-primary-container group-hover:bg-primary-container">
+                    <Pencil className="w-3 h-3" aria-hidden="true" />
+                  </span>
+                </button>
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <h2 className="font-headline text-[18px] font-semibold text-on-surface truncate">
+                    {activeCat.name}
+                  </h2>
+                  <p className="text-[13px] text-on-surface-variant">
+                    {[
+                      activeCat.breed || 'SRD',
+                      t(`common.${activeCat.sex}`),
+                      activeCat.neutered ? t('common.neutered') : t('common.intact'),
+                      activeCat.age_months >= 24
+                        ? t('common.years', { count: Math.floor(activeCat.age_months / 12) })
+                        : t('common.months', { count: activeCat.age_months }),
+                    ].join(' • ')}
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
-                aria-label={t('cats.changeAvatar')}
-                onClick={() => setShowAvatarModal(true)}
-                className="relative shrink-0 group"
+                aria-label={t('cats.editProfile')}
+                onClick={openEditModal}
+                className="px-3 py-1.5 rounded-full bg-surface-variant text-on-surface text-[12px] font-bold shrink-0 hover:bg-primary-container"
               >
-                {avatarForCat(activeCat.name, activeCat.avatar_key) ? (
-                  <img
-                    src={avatarForCat(activeCat.name, activeCat.avatar_key)!}
-                    alt={activeCat.name}
-                    className="w-14 h-14 rounded-full object-cover border-2 border-primary-container"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
-                    <CatIcon className="w-7 h-7" />
-                  </div>
-                )}
-                <span className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface border border-outline text-on-surface-variant flex items-center justify-center shadow-sm group-hover:text-on-primary-container group-hover:bg-primary-container">
-                  <Pencil className="w-3 h-3" aria-hidden="true" />
-                </span>
+                {t('cats.editProfile')}
               </button>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <h2 className="font-headline text-[18px] font-semibold text-on-surface truncate">
-                  {activeCat.name}
-                </h2>
-                <p className="text-[13px] text-on-surface-variant">
-                  {[
-                    activeCat.breed || 'SRD',
-                    t(`common.${activeCat.sex}`),
-                    activeCat.neutered ? t('common.neutered') : t('common.intact'),
-                    activeCat.age_months >= 24
-                      ? t('common.years', { count: Math.floor(activeCat.age_months / 12) })
-                      : t('common.months', { count: activeCat.age_months }),
-                  ].join(' • ')}
-                </p>
-              </div>
             </div>
 
             {(activeCat.clinical_conditions.length > 0 || activeCat.restrictions.length > 0) && (
@@ -430,8 +646,22 @@ export function CatsPage() {
             {bcsValue !== null && (
               <div className="pt-3 border-t border-outline flex flex-col gap-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-bold text-on-surface">{t('cats.bcsTitle')}</span>
-                  <span className={`px-2.5 py-0.5 rounded-full text-[12px] font-bold tabular-nums ${bcsBadgeClass}`}>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[12px] font-bold text-on-surface">
+                      {t('cats.bcsTitle')}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t('cats.bcsHelp')}
+                      onClick={() => setShowBcsGuide(true)}
+                      className="text-on-surface-variant hover:text-primary"
+                    >
+                      <HelpCircle className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-[12px] font-bold tabular-nums ${bcsBadgeClass}`}
+                  >
                     {bcsValue >= 7
                       ? t('cats.bcsOverweight', { value: bcsValue })
                       : bcsValue <= 3
@@ -439,7 +669,10 @@ export function CatsPage() {
                         : t('cats.bcsIdeal', { value: bcsValue })}
                   </span>
                 </div>
-                <div className="grid grid-cols-9 gap-1 items-end pt-1" aria-label={`BCS ${bcsValue}/9`}>
+                <div
+                  className="grid grid-cols-9 gap-1 items-end pt-1"
+                  aria-label={`BCS ${bcsValue}/9`}
+                >
                   {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((step) => {
                     const active = step === bcsValue;
                     const heights = ['h-4', 'h-4', 'h-5', 'h-5', 'h-6', 'h-6', 'h-7', 'h-7', 'h-8'];
@@ -477,7 +710,11 @@ export function CatsPage() {
             <h2 className="font-headline text-[16px] font-semibold text-on-surface">
               {t('cats.trendTitle')}
             </h2>
-            <WeightChart records={weights} idealWeight={activeCat.ideal_weight_kg} lang={i18n.language} />
+            <WeightChart
+              records={weights}
+              idealWeight={activeCat.ideal_weight_kg}
+              lang={i18n.language}
+            />
           </section>
 
           <button
@@ -510,14 +747,17 @@ export function CatsPage() {
                       ? 'bg-caution-container text-on-caution-container'
                       : 'bg-safe-container text-on-safe-container';
                 return (
-                  <article key={rec.id} className="bg-surface border border-outline rounded-md p-3.5 flex flex-col gap-2">
+                  <article
+                    key={rec.id}
+                    className="bg-surface border border-outline rounded-md p-3.5 flex flex-col gap-2"
+                  >
                     <div className="flex items-center justify-between">
                       <span className="text-[13px] text-on-surface-variant tabular-nums">
-                        {new Date(rec.recorded_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'pt-BR', {
-                          day: '2-digit',
-                          month: 'short',
-                        })}
-                        {rec.context ? ` • ${rec.context}` : ''}
+                        {new Date(rec.recorded_at).toLocaleDateString(
+                          i18n.language === 'en' ? 'en-US' : 'pt-BR',
+                          { day: '2-digit', month: 'short' },
+                        )}
+                        {rec.context ? ` • ${labelFor('checkIn.contexts', rec.context)}` : ''}
                       </span>
                       <span className="font-headline text-[16px] font-semibold tabular-nums">
                         {formatWeight(rec.weight_kg, i18n.language)} kg
@@ -529,12 +769,12 @@ export function CatsPage() {
                       </span>
                       {rec.appetite && (
                         <span className="px-2.5 py-0.5 rounded-full bg-surface-variant text-on-surface text-[12px] font-semibold">
-                          {t('cats.appetite')}: {rec.appetite}
+                          {t('cats.appetite')}: {labelFor('checkIn.appetites', rec.appetite)}
                         </span>
                       )}
                       {rec.energy && (
                         <span className="px-2.5 py-0.5 rounded-full bg-surface-variant text-on-surface text-[12px] font-semibold">
-                          {t('cats.energy')}: {rec.energy}
+                          {t('cats.energy')}: {labelFor('checkIn.energies', rec.energy)}
                         </span>
                       )}
                     </div>
@@ -554,21 +794,29 @@ export function CatsPage() {
         </>
       )}
 
-      {/* Create Cat Bottom Sheet */}
-      {showCreateModal && (
+      {/* Create / Edit Cat Bottom Sheet */}
+      {formMode && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
           <form
-            onSubmit={handleCreateCat}
+            onSubmit={handleSubmitCat}
             className="w-full max-w-[430px] bg-surface rounded-t-lg p-5 max-h-[88vh] overflow-y-auto flex flex-col gap-3 border-t border-outline"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-headline text-[18px] font-semibold">{t('cats.modalCreateTitle')}</h2>
-              <button type="button" onClick={() => setShowCreateModal(false)} aria-label={t('common.close')}>
+              <h2 className="font-headline text-[18px] font-semibold">
+                {formMode === 'edit' ? t('cats.modalEditTitle') : t('cats.modalCreateTitle')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setFormMode(null)}
+                aria-label={t('common.close')}
+              >
                 <X className="w-5 h-5 text-on-surface-variant" />
               </button>
             </div>
             {formError && (
-              <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">{formError}</p>
+              <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">
+                {formError}
+              </p>
             )}
             <div className="flex flex-col gap-1.5">
               <span className="text-[12px] font-bold text-on-surface">{t('cats.avatarLabel')}</span>
@@ -603,35 +851,87 @@ export function CatsPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.name')}
-                <input required value={name} onChange={(e) => setName(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.breed')}
-                <input value={breed} onChange={(e) => setBreed(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  value={breed}
+                  onChange={(e) => setBreed(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.ageMonths')}
-                <input type="number" min={1} max={240} required value={ageMonths} onChange={(e) => setAgeMonths(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  min={1}
+                  max={240}
+                  required
+                  value={ageMonths}
+                  onChange={(e) => setAgeMonths(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.weightKg')}
-                <input type="number" step="0.05" min={0.5} max={20} required value={weightKg} onChange={(e) => setWeightKg(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  step="0.05"
+                  min={0.5}
+                  max={20}
+                  required
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.idealWeightKg')}
-                <input type="number" step="0.05" min={0.5} max={20} value={idealWeightKg} onChange={(e) => setIdealWeightKg(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  step="0.05"
+                  min={0.5}
+                  max={20}
+                  value={idealWeightKg}
+                  onChange={(e) => setIdealWeightKg(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 BCS (1–9)
-                <input type="number" min={1} max={9} value={bcs} onChange={(e) => setBcs(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  min={1}
+                  max={9}
+                  value={bcs}
+                  onChange={(e) => setBcs(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.mealsPerDay')}
-                <input type="number" min={2} max={6} value={mealsPerDay} onChange={(e) => setMealsPerDay(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  min={2}
+                  max={6}
+                  value={mealsPerDay}
+                  onChange={(e) => setMealsPerDay(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
-                Sex
-                <select value={sex} onChange={(e) => setSex(e.target.value as CatSex)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
+                {t('common.sex')}
+                <select
+                  value={sex}
+                  onChange={(e) => setSex(e.target.value as CatSex)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
                   <option value="male">{t('common.male')}</option>
                   <option value="female">{t('common.female')}</option>
                   <option value="unknown">{t('common.unknown')}</option>
@@ -639,7 +939,11 @@ export function CatsPage() {
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.goal')}
-                <select value={goal} onChange={(e) => setGoal(e.target.value as DietGoal)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
+                <select
+                  value={goal}
+                  onChange={(e) => setGoal(e.target.value as DietGoal)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
                   <option value="maintenance">{t('goals.maintenance')}</option>
                   <option value="loss">{t('goals.loss')}</option>
                   <option value="gain">{t('goals.gain')}</option>
@@ -648,8 +952,12 @@ export function CatsPage() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
-                Stage
-                <select value={lifeStage} onChange={(e) => setLifeStage(e.target.value as LifeStage)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
+                {t('common.lifeStage')}
+                <select
+                  value={lifeStage}
+                  onChange={(e) => setLifeStage(e.target.value as LifeStage)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
                   <option value="kitten_young">{t('lifeStages.kitten_young')}</option>
                   <option value="kitten_older">{t('lifeStages.kitten_older')}</option>
                   <option value="adult">{t('lifeStages.adult')}</option>
@@ -657,24 +965,42 @@ export function CatsPage() {
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
-                Activity
-                <select value={activityLevel} onChange={(e) => setActivityLevel(e.target.value as ActivityLevel)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
-                  <option value="sedentary">Sedentary</option>
-                  <option value="moderate">Moderate</option>
-                  <option value="active">Active</option>
+                {t('common.activity')}
+                <select
+                  value={activityLevel}
+                  onChange={(e) => setActivityLevel(e.target.value as ActivityLevel)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
+                  <option value="sedentary">{t('activityLevels.sedentary')}</option>
+                  <option value="moderate">{t('activityLevels.moderate')}</option>
+                  <option value="active">{t('activityLevels.active')}</option>
                 </select>
               </label>
               <label className="col-span-2 flex items-center gap-2 text-[13px] font-bold">
-                <input type="checkbox" checked={neutered} onChange={(e) => setNeutered(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={neutered}
+                  onChange={(e) => setNeutered(e.target.checked)}
+                />
                 {t('common.neutered')}
               </label>
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.conditions')}
-                <input value={conditions} onChange={(e) => setConditions(e.target.value)} placeholder="urinary, ckd" className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  value={conditions}
+                  onChange={(e) => setConditions(e.target.value)}
+                  placeholder="urinary, ckd"
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.restrictions')}
-                <input value={restrictions} onChange={(e) => setRestrictions(e.target.value)} placeholder="frango" className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  value={restrictions}
+                  onChange={(e) => setRestrictions(e.target.value)}
+                  placeholder="frango"
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
             </div>
             <button
@@ -684,6 +1010,44 @@ export function CatsPage() {
             >
               {saving ? t('common.loading') : t('common.save')}
             </button>
+
+            {formMode === 'edit' && activeCat && (
+              <div className="pt-2 border-t border-outline flex flex-col gap-2">
+                {confirmDelete ? (
+                  <div className="rounded-md bg-critical-container border border-critical p-3 flex flex-col gap-2">
+                    <p className="text-[13px] text-on-critical-container font-semibold">
+                      {t('cats.deleteConfirmText', { name: activeCat.name })}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void handleDeleteCat()}
+                        className="flex-1 py-2 rounded-full bg-critical text-white text-[13px] font-bold"
+                      >
+                        {t('common.confirmDelete')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(false)}
+                        className="flex-1 py-2 rounded-full bg-surface text-on-surface text-[13px] font-bold border border-outline"
+                      >
+                        {t('common.cancel')}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-full bg-surface-variant text-critical text-[13px] font-bold hover:bg-critical-container"
+                  >
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('common.delete')}</span>
+                  </button>
+                )}
+              </div>
+            )}
           </form>
         </div>
       )}
@@ -696,7 +1060,11 @@ export function CatsPage() {
               <h2 className="font-headline text-[18px] font-semibold">
                 {t('cats.changeAvatar')} — {activeCat.name}
               </h2>
-              <button type="button" onClick={() => setShowAvatarModal(false)} aria-label={t('common.close')}>
+              <button
+                type="button"
+                onClick={() => setShowAvatarModal(false)}
+                aria-label={t('common.close')}
+              >
                 <X className="w-5 h-5 text-on-surface-variant" />
               </button>
             </div>
@@ -732,6 +1100,38 @@ export function CatsPage() {
         </div>
       )}
 
+      {/* BCS Guide Bottom Sheet */}
+      {showBcsGuide && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+          <div className="w-full max-w-[430px] bg-surface rounded-t-lg p-5 flex flex-col gap-3 border-t border-outline">
+            <div className="flex items-center justify-between">
+              <h2 className="font-headline text-[18px] font-semibold">{t('cats.bcsGuideTitle')}</h2>
+              <button
+                type="button"
+                onClick={() => setShowBcsGuide(false)}
+                aria-label={t('common.close')}
+              >
+                <X className="w-5 h-5 text-on-surface-variant" />
+              </button>
+            </div>
+            <div className="flex flex-col gap-2 text-[13px]">
+              <div className="p-3 rounded-md bg-critical-container text-on-critical-container">
+                {t('cats.bcsGuide.lean')}
+              </div>
+              <div className="p-3 rounded-md bg-safe-container text-on-safe-container">
+                {t('cats.bcsGuide.ideal')}
+              </div>
+              <div className="p-3 rounded-md bg-caution-container text-on-caution-container">
+                {t('cats.bcsGuide.overweight')}
+              </div>
+              <div className="p-3 rounded-md bg-critical-container text-on-critical-container">
+                {t('cats.bcsGuide.obese')}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Check-in Bottom Sheet */}
       {showCheckinModal && activeCat && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
@@ -743,83 +1143,89 @@ export function CatsPage() {
               <h2 className="font-headline text-[18px] font-semibold">
                 {t('cats.modalCheckinTitle')} — {activeCat.name}
               </h2>
-              <button type="button" onClick={() => setShowCheckinModal(false)} aria-label={t('common.close')}>
+              <button
+                type="button"
+                onClick={() => setShowCheckinModal(false)}
+                aria-label={t('common.close')}
+              >
                 <X className="w-5 h-5 text-on-surface-variant" />
               </button>
             </div>
             {formError && (
-              <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">{formError}</p>
+              <p className="text-[13px] text-on-critical-container bg-critical-container rounded p-2">
+                {formError}
+              </p>
             )}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-bold text-on-surface">{t('cats.avatarLabel')}</span>
-              <div className="grid grid-cols-4 gap-2">
-                {CAT_AVATARS.map((item) => {
-                  const selected = avatarKey === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => setAvatarKey(item.key)}
-                      className={`flex flex-col items-center gap-1 p-1.5 rounded-md border transition-colors ${
-                        selected
-                          ? 'border-primary bg-primary-container'
-                          : 'border-outline bg-surface hover:bg-surface-variant'
-                      }`}
-                    >
-                      <img
-                        src={item.src}
-                        alt={t(`cats.avatars.${item.key}`)}
-                        className="w-11 h-11 rounded-full object-cover"
-                      />
-                      <span className="text-[10px] font-bold text-on-surface leading-tight text-center">
-                        {t(`cats.avatars.${item.key}`)}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
             <div className="grid grid-cols-2 gap-2.5">
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.weightKg')}
-                <input type="number" step="0.01" min={0.5} max={20} required value={checkinWeight} onChange={(e) => setCheckinWeight(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0.5}
+                  max={20}
+                  required
+                  value={checkinWeight}
+                  onChange={(e) => setCheckinWeight(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.context')}
-                <select value={context} onChange={(e) => setContext(e.target.value)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
-                  <option value="fasting">fasting</option>
-                  <option value="after_meal">after_meal</option>
+                <select
+                  value={context}
+                  onChange={(e) => setContext(e.target.value)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
+                  <option value="fasting">{t('checkIn.contexts.fasting')}</option>
+                  <option value="after_meal">{t('checkIn.contexts.after_meal')}</option>
+                  <option value="different_scale">{t('checkIn.contexts.different_scale')}</option>
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.appetite')}
-                <select value={appetite} onChange={(e) => setAppetite(e.target.value)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
-                  <option value="normal">normal</option>
-                  <option value="reduced">reduced</option>
-                  <option value="poor">poor</option>
-                  <option value="high">high</option>
+                <select
+                  value={appetite}
+                  onChange={(e) => setAppetite(e.target.value)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
+                  <option value="normal">{t('checkIn.appetites.normal')}</option>
+                  <option value="reduced">{t('checkIn.appetites.reduced')}</option>
+                  <option value="poor">{t('checkIn.appetites.poor')}</option>
+                  <option value="high">{t('checkIn.appetites.high')}</option>
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.vomit')}
-                <select value={vomit} onChange={(e) => setVomit(e.target.value)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
-                  <option value="none">none</option>
-                  <option value="occasional">occasional</option>
-                  <option value="frequent">frequent</option>
+                <select
+                  value={vomit}
+                  onChange={(e) => setVomit(e.target.value)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
+                  <option value="none">{t('checkIn.vomits.none')}</option>
+                  <option value="occasional">{t('checkIn.vomits.occasional')}</option>
+                  <option value="frequent">{t('checkIn.vomits.frequent')}</option>
                 </select>
               </label>
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.energy')}
-                <select value={energy} onChange={(e) => setEnergy(e.target.value)} className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface">
-                  <option value="normal">normal</option>
-                  <option value="high">high</option>
-                  <option value="low">low</option>
+                <select
+                  value={energy}
+                  onChange={(e) => setEnergy(e.target.value)}
+                  className="rounded border border-outline-variant px-2 py-2 text-[14px] bg-surface"
+                >
+                  <option value="normal">{t('checkIn.energies.normal')}</option>
+                  <option value="high">{t('checkIn.energies.high')}</option>
+                  <option value="low">{t('checkIn.energies.low')}</option>
                 </select>
               </label>
               <label className="col-span-2 flex flex-col gap-1 text-[12px] font-bold">
                 {t('cats.notes')}
-                <input value={notes} onChange={(e) => setNotes(e.target.value)} className="rounded border border-outline-variant px-3 py-2 text-[14px]" />
+                <input
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="rounded border border-outline-variant px-3 py-2 text-[14px]"
+                />
               </label>
             </div>
             <button

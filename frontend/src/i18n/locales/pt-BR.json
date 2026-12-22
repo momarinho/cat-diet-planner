@@ -13,6 +13,8 @@
     "save": "Salvar",
     "cancel": "Cancelar",
     "close": "Fechar",
+    "delete": "Excluir",
+    "confirmDelete": "Confirmar exclusão",
     "loading": "Carregando...",
     "years": "{{count}} anos",
     "months": "{{count}} meses",
@@ -21,6 +23,9 @@
     "male": "Macho",
     "female": "Fêmea",
     "unknown": "N/D",
+    "sex": "Sexo",
+    "lifeStage": "Fase da vida",
+    "activity": "Atividade",
     "apiOffline": "Sem conexão com a API local ({{msg}}). Verifique se o backend está rodando em :8000."
   },
   "goals": {
@@ -36,16 +41,68 @@
     "adult": "Adulto",
     "senior": "Sênior"
   },
+  "activityLevels": {
+    "sedentary": "Sedentário",
+    "moderate": "Moderado",
+    "active": "Ativo"
+  },
+  "checkIn": {
+    "contexts": {
+      "fasting": "Jejum",
+      "after_meal": "Pós-refeição",
+      "different_scale": "Outra balança"
+    },
+    "appetites": {
+      "normal": "Normal",
+      "reduced": "Reduzido",
+      "poor": "Pouco / recusou",
+      "high": "Aumentado"
+    },
+    "vomits": {
+      "none": "Nenhum",
+      "occasional": "Ocasional",
+      "frequent": "Frequente"
+    },
+    "energies": {
+      "normal": "Normal",
+      "high": "Alta",
+      "low": "Baixa"
+    }
+  },
+  "warnings": {
+    "IDEAL_WEIGHT_BASIS_USED": "Cálculo baseado no peso ideal para evitar excesso de calorias.",
+    "LOSS_WITHOUT_IDEAL_WEIGHT": "Informe o peso ideal para um cálculo de emagrecimento mais preciso.",
+    "WEIGHT_LOW_REVIEW": "Peso abaixo da faixa comum — revise com o veterinário.",
+    "WEIGHT_HIGH_MONITOR": "Peso elevado — acompanhe as calorias de perto.",
+    "BCS_UNDERWEIGHT_VET_CHECK": "BCS baixo: recomenda-se avaliação veterinária.",
+    "BCS_OVERWEIGHT_ALERT": "BCS alto (sobrepeso): priorize redução gradual.",
+    "KITTEN_WEIGHT_LOSS_UNSAFE": "Emagrecimento restritivo não é seguro para filhotes.",
+    "RECOVERY_VET_SUPERVISION": "Dietas de recuperação exigem supervisão veterinária.",
+    "CHRONIC_CONDITION_VET_SUPERVISION": "Condição crônica declarada: confirme ajustes com o veterinário.",
+    "INCOMPLETE_FOOD_INCLUDED": "Inclui alimento complementar (não completo e balanceado).",
+    "TOXIC_INGREDIENT_BLOCKED": "Ingrediente tóxico detectado e bloqueado."
+  },
   "cats": {
     "title": "Meus Gatos",
     "addNew": "Novo",
+    "editProfile": "Editar perfil",
     "emptyTitle": "Nenhum gatinho cadastrado ainda",
     "emptySubtitle": "Cadastre o primeiro gato para calcular calorias, peso ideal e planos seguros.",
     "createFirst": "Cadastrar gatinho",
+    "loadDemo": "Explorar com Milo & Luna",
+    "demoLoaded": "Milo e Luna carregados com registros de exemplo!",
     "weight": "Peso",
     "ideal": "Ideal",
     "goal": "Meta",
     "bcsTitle": "Escala Corporal (BCS)",
+    "bcsHelp": "Entender escala BCS",
+    "bcsGuideTitle": "Guia rápido de BCS (1–9)",
+    "bcsGuide": {
+      "lean": "1–3 • Magrinho: costelas e coluna bem visíveis; cintura muito acentuada.",
+      "ideal": "4–5 • Ideal: costelas fáceis de sentir sem excesso de gordura; cintura suave.",
+      "overweight": "6–7 • Sobrepeso: camada de gordura sobre as costelas; cintura pouco visível.",
+      "obese": "8–9 • Obesidade: costelas difíceis de sentir; abdômen arredondado."
+    },
     "bcsOverweight": "{{value}}/9 • Fofinho demais",
     "bcsIdeal": "{{value}}/9 • Peso ideal",
     "bcsLean": "{{value}}/9 • Magrinho",
@@ -60,7 +117,9 @@
     "noCheckins": "Nenhum check-in registrado ainda.",
     "tipFasting": "Jejum por mais de 24h? Fale com o veterinário na hora.",
     "modalCreateTitle": "Novo gatinho",
+    "modalEditTitle": "Editar perfil",
     "modalCheckinTitle": "Registrar peso e humor",
+    "deleteConfirmText": "Excluir {{name}} e todo o histórico de peso e planos?",
     "name": "Nome",
     "avatarLabel": "Escolha o avatar",
     "changeAvatar": "Trocar avatar",
@@ -87,6 +146,11 @@
     "context": "Contexto",
     "notes": "Notas",
     "saveCheckin": "Salvar check-in",
+    "toastCreated": "{{name}} cadastrado com sucesso!",
+    "toastUpdated": "Perfil de {{name}} atualizado!",
+    "toastDeleted": "{{name}} removido.",
+    "toastAvatar": "Avatar atualizado!",
+    "toastCheckin": "Check-in salvo!",
     "alertLevels": {
       "none": "Normal",
       "watch": "Atenção",
@@ -114,12 +178,36 @@
     "completeBadge": "Completa",
     "complementaryBadge": "Complementar",
     "phosphorusOk": "Fósforo OK",
-    "lowPhosphorus": "Baixo fósforo"
+    "lowPhosphorus": "Baixo fósforo",
+    "categories": {
+      "dry": "Seca",
+      "wet": "Úmida",
+      "therapeutic": "Terapêutica",
+      "natural": "Natural",
+      "treat": "Petisco"
+    },
+    "details": {
+      "useInPlan": "Usar no plano",
+      "sentToPlan": "{{name}} selecionado para o plano!",
+      "energy": "Energia",
+      "protein": "Proteína",
+      "fat": "Gordura",
+      "fiber": "Fibra",
+      "moisture": "Umidade",
+      "carbs": "Carboidratos",
+      "phosphorus": "Fósforo",
+      "sodium": "Sódio",
+      "ingredients": "Ingredientes",
+      "source": "Fonte",
+      "treatNote": "Petiscos e alimentos complementares devem ficar abaixo de 10% das kcal diárias."
+    }
   },
   "plans": {
     "title": "Plano de {{name}}",
     "needCat": "Cadastre um gato na aba Gatos para montar o plano alimentar.",
     "activeBadge": "v{{rev}} • Ativo",
+    "activate": "Ativar",
+    "planActivated": "Plano ativado!",
     "exactCodeBadge": "Cálculo exato por código",
     "perDay": "kcal/dia",
     "mealsPill": "{{count}} refeições/dia",
@@ -134,10 +222,16 @@
     "saveNewPlan": "Criar plano (v1)",
     "saveRevision": "Salvar nova versão (v{{next}})",
     "draftBanner": "Rascunho do Assistente carregado ({{dry}}/{{wet}} seca/úmida).",
+    "foodPickedBanner": "Alimento carregado do catálogo: {{name}}.",
     "historyTitle": "Histórico de mudanças",
     "current": "(Atual)",
     "restore": "Restaurar",
     "rollbackNote": "Restaurar cria a próxima versão sem apagar o histórico.",
+    "diffMeals": "Refeições mudaram",
+    "diffFoods": "Alimentos trocados",
+    "diffShare": "Proporção seca/úmida alterada",
+    "toastSaved": "Nova versão salva!",
+    "toastRolledBack": "Versão restaurada em uma nova revisão!",
     "actor": {
       "user": "Você",
       "assistant": "Assistente",
@@ -146,6 +240,8 @@
   },
   "assistant": {
     "title": "Assistente CatDiet",
+    "newChat": "Nova conversa",
+    "chatCleared": "Conversa limpa!",
     "emptyTitle": "Oi! Como posso ajudar na dieta hoje?",
     "emptySubtitle": "Eu nunca calculo calorias de cabeça: uso ferramentas em código e cito fontes WSAVA, FEDIAF, AAFCO e ASPCA.",
     "toolsHeader": "{{count}} cálculo(s) feitos por código",

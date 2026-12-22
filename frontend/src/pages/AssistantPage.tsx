@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   BadgeCheck,
   CheckCircle2,
+  RotateCcw,
   Send,
   ShieldAlert,
   ShieldOff,
@@ -15,20 +16,16 @@ import { api } from '../api/client';
 import { useAppContext } from '../context/AppContext';
 import type { AssistantChatResponse, RetrievedChunk } from '../types/api';
 
-interface ChatTurn {
-  id: string;
-  userMessage: string;
-  response: AssistantChatResponse;
-}
-
 export function AssistantPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { activeCat, setDraftPlan } = useAppContext();
+  const { activeCat, setDraftPlan, getChatTurns, appendChatTurn, clearChatTurns, showToast } =
+    useAppContext();
   const locale = i18n.language === 'en' ? 'en' : 'pt-BR';
+  const chatKey = activeCat?.id ?? 'general';
+  const turns = getChatTurns(chatKey);
 
   const [input, setInput] = useState('');
-  const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [evidenceChunks, setEvidenceChunks] = useState<RetrievedChunk[] | null>(null);
@@ -45,7 +42,7 @@ export function AssistantPage() {
         locale,
         cat_id: activeCat?.id ?? null,
       });
-      setTurns((prev) => [...prev, { id: response.run_id, userMessage: cleaned, response }]);
+      appendChatTurn(chatKey, { id: response.run_id, userMessage: cleaned, response });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assistant error');
     } finally {
@@ -124,12 +121,28 @@ export function AssistantPage() {
             {activeCat ? `${activeCat.name} • ${activeCat.weight_kg} kg • ${locale}` : locale}
           </span>
         </div>
-        <span
-          title="WSAVA • FEDIAF • AAFCO • ASPCA"
-          className="w-8 h-8 rounded-full bg-safe-container text-on-safe-container flex items-center justify-center shrink-0"
-        >
-          <BadgeCheck className="w-5 h-5" aria-hidden="true" />
-        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {turns.length > 0 && (
+            <button
+              type="button"
+              aria-label={t('assistant.newChat')}
+              title={t('assistant.newChat')}
+              onClick={() => {
+                clearChatTurns(chatKey);
+                showToast(t('assistant.chatCleared'), 'info');
+              }}
+              className="w-8 h-8 rounded-full bg-surface border border-outline text-on-surface-variant flex items-center justify-center hover:bg-primary-container"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+          <span
+            title="WSAVA • FEDIAF • AAFCO • ASPCA"
+            className="w-8 h-8 rounded-full bg-safe-container text-on-safe-container flex items-center justify-center"
+          >
+            <BadgeCheck className="w-5 h-5" aria-hidden="true" />
+          </span>
+        </div>
       </div>
 
       {error && (

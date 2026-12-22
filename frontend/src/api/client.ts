@@ -48,6 +48,8 @@ export const api = {
     request<Cat>('/cats', { method: 'POST', body: JSON.stringify(payload) }),
   updateCat: (catId: string, payload: Partial<CatCreateInput>) =>
     request<Cat>(`/cats/${catId}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  deleteCat: (catId: string) =>
+    request<void>(`/cats/${catId}`, { method: 'DELETE' }),
   listWeights: (catId: string) =>
     request<{ items: WeightRecord[]; total: number }>(`/cats/${catId}/weights`),
   createWeight: (catId: string, payload: WeightRecordCreateInput) =>
@@ -132,6 +134,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ target_revision_id: targetRevisionId }),
     }),
+  activatePlan: (planId: string) =>
+    request<DietPlan>(`/plans/${planId}/activate`, { method: 'POST' }),
 
   chatAssistant: (payload: { message: string; locale: Locale; cat_id?: string | null }) =>
     request<AssistantChatResponse>('/assistant/chat', {
