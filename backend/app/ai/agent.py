@@ -2,10 +2,11 @@ import json
 import re
 import time
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal, cast
 
-from sqlalchemy import select
+from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.guardrails import (
@@ -40,10 +41,74 @@ _BCS_RE = re.compile(r"bcs\D{0,6}([1-9])(?:\s*/\s*9)?")
 _SPLIT_PAIR_RE = re.compile(r"(\d{1,3})\s*/\s*(\d{1,3})")
 _DRY_PCT_RE = re.compile(r"(\d{1,3})\s*%\s*(?:de\s*)?(?:racao\s*)?(?:seca|dry)")
 _KCAL_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*kcal")
-_MEALS_RE = re.compile(r"([2-6])\s*(?:refeicoes|refeicao|meals)")
+_MEALS_RE = re.compile(r"([2-6])\s*(?:refeicoes|refeicao|meals|meal)")
+_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)?")
 _UNKNOWN_BRAND_RE = re.compile(
     r"(marca|brand)\s+(inexistente|desconhecida|xyz|nova|ficticia|unknown)"
     r"|kcal\s+(da|of)\s+(racao|food)\s+(inexistente|desconhecida|xyz|supercatx|acme)"
+)
+_EXCLUDE_INGREDIENT_RE = re.compile(
+    r"(?:sem|without|exclude|excluir)\s+(?:de\s+)?"
+    r"(frango|chicken|salmao|salmon|atum|tuna|peixe|fish|peru|turkey|cordeiro|lamb|carne|beef|suino|pork)"
+)
+_FOOD_CATALOG_NOUNS = ("racoes", "racao", "alimentos", "alimento", "foods", "food", "sache", "pate")
+_FOOD_FILTER_CUES = (
+    "quais",
+    "qual",
+    "which",
+    "sugira",
+    "recomende",
+    "recommend",
+    "suggest",
+    "opcoes",
+    "options",
+    "baixo fosforo",
+    "low phosphorus",
+    "sem ",
+    "without ",
+    "renal",
+    "urinari",
+    "urinary",
+    "completa",
+    "complete",
+)
+_GUIDELINE_EXPLAIN_CUES = (
+    "por que",
+    "porque",
+    "why ",
+    "o que e",
+    "what is",
+    "diferenca",
+    "difference",
+    "como estimar",
+    "how to estimate",
+    "posso ",
+    "can i ",
+)
+_CAT_CONTEXT_CUES = (
+    "historico",
+    "history",
+    "tendencia",
+    "trend",
+    "plano ativo",
+    "active plan",
+    "ultimo peso",
+    "last weight",
+    "check-in",
+    "checkin",
+    "contexto",
+    "context",
+)
+_FOLLOWUP_CUES = (
+    "e se",
+    "what if",
+    "mudar para",
+    "change to",
+    "trocar para",
+    "switch to",
+    "dividir em",
+    "split into",
+    "ajustar para",
 )
 
 _DEFAULT_DRY_SLUG = "dry-adult-salmon-360"
@@ -96,11 +161,13 @@ class AssistantAlert:
 @dataclass(frozen=True)
 class AssistantResult:
     run_id: uuid.UUID
+    conversation_id: uuid.UUID
     guardrail_status: GuardrailStatus
     answer: str
     alerts: tuple[AssistantAlert, ...]
     citations: tuple[str, ...]
     invalid_citations: tuple[str, ...]
+    ungrounded_numbers: tuple[str, ...]
     tool_calls: tuple[ToolCallTrace, ...]
     retrieved_chunks: tuple[RetrievedChunk, ...]
     warnings: tuple[str, ...]
@@ -118,6 +185,125 @@ def _to_float(raw: str) -> float:
 
 def _localized(locale: Locale, pt: str, en: str) -> str:
     return en if locale == "en" else pt
+
+
+def _extract_allowed_numbers(
+    message: str,
+    cat: Cat | None,
+    retrieved_chunks: Sequence[RetrievedChunk],
+) -> list[float]:
+    allowed: list[float] = []
+    for m in _NUMBER_RE.finditer(message):
+        allowed.append(_to_float(m.group(0)))
+    if cat is not None:
+        allowed.append(float(cat.weight_kg))
+        if cat.ideal_weight_kg is not None:
+            allowed.append(float(cat.ideal_weight_kg))
+    for chunk in retrieved_chunks:
+        for m in _NUMBER_RE.finditer(chunk.content):
+            allowed.append(_to_float(m.group(0)))
+    return allowed
+
+
+def _extract_food_search_params(message: str) -> dict[str, Any] | None:
+    norm = normalize_text(message)
+    padded = f" {norm} "
+    if any(cue in padded for cue in _GUIDELINE_EXPLAIN_CUES):
+        return None
+    if not any(f" {noun} " in padded for noun in _FOOD_CATALOG_NOUNS):
+        return None
+    if not any(cue in padded for cue in _FOOD_FILTER_CUES):
+        return None
+
+    # Avoid triggering catalog search on pure mix-math requests.
+    if any(
+        _SPLIT_PAIR_RE.search(message) and int(m.group(1)) + int(m.group(2)) == 100
+        for m in _SPLIT_PAIR_RE.finditer(message)
+    ):
+        return None
+
+    params: dict[str, Any] = {"complete_only": True, "limit": 5}
+    excl_match = _EXCLUDE_INGREDIENT_RE.search(norm)
+    if excl_match:
+        raw_excl = excl_match.group(1)
+        excl_map = {
+            "chicken": "frango",
+            "salmon": "salmao",
+            "tuna": "atum",
+            "fish": "peixe",
+            "turkey": "peru",
+            "lamb": "cordeiro",
+            "beef": "carne",
+            "pork": "suino",
+        }
+        params["exclude_ingredient"] = excl_map.get(raw_excl, raw_excl)
+
+    if any(term in norm for term in ("baixo fosforo", "low phosphorus", "renal")):
+        params["max_phosphorus_per_1000kcal"] = 2.0
+
+    has_dry = "seca" in padded or "dry" in padded
+    has_wet = any(w in padded for w in ("umida", "wet", "sache", "pate"))
+    if has_dry and not has_wet:
+        params["category"] = "dry"
+    elif has_wet and not has_dry:
+        params["category"] = "wet"
+
+    return params
+
+
+def _extract_followup_draft_params(
+    message: str,
+    history: Sequence[AssistantRun],
+) -> dict[str, Any] | None:
+    norm = normalize_text(message)
+    padded = f" {norm} "
+    has_followup_cue = any(cue in padded for cue in _FOLLOWUP_CUES)
+    meals_match = _MEALS_RE.search(norm)
+    split_val: float | None = None
+    dry_pct_match = _DRY_PCT_RE.search(message.lower())
+    if dry_pct_match:
+        split_val = float(dry_pct_match.group(1))
+    else:
+        for pair in _SPLIT_PAIR_RE.finditer(message):
+            left, right = int(pair.group(1)), int(pair.group(2))
+            if left + right == 100:
+                split_val = float(left)
+                break
+
+    if not has_followup_cue and meals_match is None and split_val is None:
+        return None
+    if meals_match is None and split_val is None:
+        return None
+
+    prev_draft: dict[str, Any] | None = None
+    for run in reversed(history):
+        candidate = run.response_payload.get("draft_plan_suggestion")
+        if isinstance(candidate, dict) and candidate.get("target_kcal_per_day"):
+            prev_draft = candidate
+            break
+    if prev_draft is None:
+        return None
+
+    return {
+        "dry_food_slug": str(prev_draft.get("dry_food_slug", _DEFAULT_DRY_SLUG)),
+        "wet_food_slug": str(prev_draft.get("wet_food_slug", _DEFAULT_WET_SLUG)),
+        "dry_share_pct": (
+            split_val if split_val is not None else float(prev_draft.get("dry_share_pct", 65.0))
+        ),
+        "meals_per_day": (
+            int(meals_match.group(1))
+            if meals_match is not None
+            else int(prev_draft.get("meals_per_day", 3))
+        ),
+        "target_kcal_per_day": float(prev_draft["target_kcal_per_day"]),
+    }
+
+
+def _wants_cat_context(message: str, cat: Cat | None) -> bool:
+    if cat is None:
+        return False
+    norm = normalize_text(message)
+    return any(cue in norm for cue in _CAT_CONTEXT_CUES)
 
 
 def _extract_energy_params(
@@ -342,12 +528,31 @@ def _build_alerts_from_tools(
     return alerts
 
 
+async def load_conversation_history(
+    session: AsyncSession,
+    conversation_id: uuid.UUID,
+    *,
+    limit: int = 6,
+) -> list[AssistantRun]:
+    """Load the most recent runs for a conversation in chronological order."""
+    stmt = (
+        select(AssistantRun)
+        .where(AssistantRun.conversation_id == conversation_id)
+        .order_by(desc(AssistantRun.created_at))
+        .limit(limit)
+    )
+    rows = list((await session.execute(stmt)).scalars().all())
+    rows.reverse()
+    return rows
+
+
 async def _run_deterministic_fake_orchestrator(
     *,
     session: AsyncSession,
     message: str,
     locale: Locale,
     cat: Cat | None,
+    conversation_history: Sequence[AssistantRun],
     toxic_catalog: list[ToxicIngredientRecord],
     toxic_by_key: dict[str, ToxicIngredient],
     retrieved_chunks: list[RetrievedChunk],
@@ -381,43 +586,84 @@ async def _run_deterministic_fake_orchestrator(
         )
         tool_calls.append(trace)
 
-    # 2. Energy tool call
+    # 2. Cat context tool call (when user asks for history / active plan)
+    context_trace: ToolCallTrace | None = None
+    if _wants_cat_context(message, cat) and cat is not None:
+        context_trace = await dispatch_tool(
+            "get_cat_context",
+            {"cat_id": str(cat.id)},
+            session=session,
+            toxic_catalog=toxic_catalog,
+        )
+        tool_calls.append(context_trace)
+
+    # 3. Food catalog search tool call (restrictions / low phosphorus)
+    search_trace: ToolCallTrace | None = None
+    search_params = _extract_food_search_params(message)
+    if search_params is not None:
+        search_trace = await dispatch_tool(
+            "search_foods",
+            search_params,
+            session=session,
+            toxic_catalog=toxic_catalog,
+        )
+        tool_calls.append(search_trace)
+
+    # 4. Energy & mixed feeding vs multi-turn draft follow-up
     energy_trace: ToolCallTrace | None = None
-    energy_params = _extract_energy_params(message, cat)
-    if energy_params is not None:
-        energy_trace = await dispatch_tool(
-            "calculate_cat_energy",
-            energy_params,
-            session=session,
-            toxic_catalog=toxic_catalog,
-        )
-        tool_calls.append(energy_trace)
-
-    # 3. Mixed feeding tool call
     mix_trace: ToolCallTrace | None = None
-    dry_food = (
-        await session.execute(select(Food).where(Food.slug == _DEFAULT_DRY_SLUG))
-    ).scalar_one_or_none()
-    wet_food = (
-        await session.execute(select(Food).where(Food.slug == _DEFAULT_WET_SLUG))
-    ).scalar_one_or_none()
-    default_dry_kcal = float(dry_food.kcal_per_100g) if dry_food else 360.0
-    default_wet_kcal = float(wet_food.kcal_per_100g) if wet_food else 85.0
+    followup_trace: ToolCallTrace | None = None
 
-    computed_der = (
-        float(energy_trace.result["der_kcal"])
-        if energy_trace is not None and not energy_trace.is_error
-        else None
+    followup_params = _extract_followup_draft_params(message, conversation_history)
+    explicit_energy_intent = bool(
+        _WEIGHT_RE.search(message.lower())
+        or _BCS_RE.search(message.lower())
+        or any(w in norm for w in ("emagrec", "perder", "filhote", "kitten", "rer", "der"))
     )
-    mix_params = _extract_mix_params(message, cat, computed_der, default_dry_kcal, default_wet_kcal)
-    if mix_params is not None:
-        mix_trace = await dispatch_tool(
-            "calculate_mixed_feeding",
-            mix_params,
+    if followup_params is not None and not explicit_energy_intent and search_trace is None:
+        followup_trace = await dispatch_tool(
+            "propose_plan_draft",
+            followup_params,
             session=session,
             toxic_catalog=toxic_catalog,
         )
-        tool_calls.append(mix_trace)
+        tool_calls.append(followup_trace)
+    elif search_trace is None:
+        energy_params = _extract_energy_params(message, cat)
+        if energy_params is not None:
+            energy_trace = await dispatch_tool(
+                "calculate_cat_energy",
+                energy_params,
+                session=session,
+                toxic_catalog=toxic_catalog,
+            )
+            tool_calls.append(energy_trace)
+
+        dry_food = (
+            await session.execute(select(Food).where(Food.slug == _DEFAULT_DRY_SLUG))
+        ).scalar_one_or_none()
+        wet_food = (
+            await session.execute(select(Food).where(Food.slug == _DEFAULT_WET_SLUG))
+        ).scalar_one_or_none()
+        default_dry_kcal = float(dry_food.kcal_per_100g) if dry_food else 360.0
+        default_wet_kcal = float(wet_food.kcal_per_100g) if wet_food else 85.0
+
+        computed_der = (
+            float(energy_trace.result["der_kcal"])
+            if energy_trace is not None and not energy_trace.is_error
+            else None
+        )
+        mix_params = _extract_mix_params(
+            message, cat, computed_der, default_dry_kcal, default_wet_kcal
+        )
+        if mix_params is not None:
+            mix_trace = await dispatch_tool(
+                "calculate_mixed_feeding",
+                mix_params,
+                session=session,
+                toxic_catalog=toxic_catalog,
+            )
+            tool_calls.append(mix_trace)
 
     alerts = _build_alerts_from_tools(tool_calls, toxic_by_key, locale)
 
@@ -439,6 +685,56 @@ async def _run_deterministic_fake_orchestrator(
             sections.append(f"• {alert.message}{cite}")
 
     draft_plan: dict[str, Any] | None = None
+
+    if context_trace is not None and not context_trace.is_error:
+        ctx = context_trace.result
+        delta_txt = (
+            f"{ctx['weight_delta_kg']:+.2f} kg" if ctx.get("weight_delta_kg") is not None else "n/a"
+        )
+        rev_txt = (
+            f"v{ctx['active_plan_revision']} ({ctx['active_plan_kcal']} kcal/dia)"
+            if ctx.get("active_plan_revision") is not None
+            else _localized(locale, "nenhum plano ativo", "no active plan")
+        )
+        sections.append(
+            _localized(
+                locale,
+                f"Contexto de {ctx['name']}: peso atual {ctx['weight_kg']} kg "
+                f"(variação recente: {delta_txt}), {ctx['recent_weights_count']} pesagens e "
+                f"plano ativo {rev_txt}.",
+                f"Context for {ctx['name']}: current weight {ctx['weight_kg']} kg "
+                f"(recent delta: {delta_txt}), {ctx['recent_weights_count']} weigh-ins, "
+                f"active plan {rev_txt}.",
+            )
+        )
+
+    if search_trace is not None and not search_trace.is_error:
+        items = search_trace.result.get("items", [])
+        if items:
+            lines = [
+                f"• {item['name']} (`{item['slug']}`) — {item['kcal_per_100g']} kcal/100g"
+                + (
+                    f", P {item['phosphorus_g_per_1000kcal']} g/1000 kcal"
+                    if item.get("phosphorus_g_per_1000kcal") is not None
+                    else ""
+                )
+                for item in items
+            ]
+            header = _localized(
+                locale,
+                f"Encontrei {len(items)} opção(ões) no catálogo verificado:",
+                f"Found {len(items)} option(s) in the verified catalog:",
+            )
+            sections.append(header + "\n" + "\n".join(lines))
+        else:
+            sections.append(
+                _localized(
+                    locale,
+                    "Não encontrei rações completas que atendam a todos esses filtros no catálogo.",
+                    "No complete foods in the catalog matched all of those filters.",
+                )
+            )
+
     if energy_trace is not None and not energy_trace.is_error:
         res = energy_trace.result
         line = _localized(
@@ -474,6 +770,32 @@ async def _run_deterministic_fake_orchestrator(
             "target_kcal_per_day": m["target_kcal"],
             "dry_grams_per_day": m["dry_grams_per_day"],
             "wet_grams_per_day": m["wet_grams_per_day"],
+        }
+
+    if followup_trace is not None and not followup_trace.is_error:
+        d = followup_trace.result
+        wet_pct = round(100.0 - float(d["dry_share_pct"]), 1)
+        sections.append(
+            _localized(
+                locale,
+                f"Ajustei o rascunho anterior para {d['dry_share_pct']}% seca / {wet_pct}% úmida "
+                f"em {d['meals_per_day']} refeições ({d['target_kcal_per_day']} kcal/dia): "
+                f"{d['dry_grams_per_day']} g/dia de seca ({d['dry_grams_per_meal']} g/refeição) e "
+                f"{d['wet_grams_per_day']} g/dia de úmida ({d['wet_grams_per_meal']} g/refeição).",
+                f"Updated the previous draft to {d['dry_share_pct']}% dry / {wet_pct}% wet "
+                f"across {d['meals_per_day']} meals ({d['target_kcal_per_day']} kcal/day): "
+                f"{d['dry_grams_per_day']} g/day dry ({d['dry_grams_per_meal']} g/meal) and "
+                f"{d['wet_grams_per_day']} g/day wet ({d['wet_grams_per_meal']} g/meal).",
+            )
+        )
+        draft_plan = {
+            "dry_food_slug": d["dry_food_slug"],
+            "wet_food_slug": d["wet_food_slug"],
+            "dry_share_pct": d["dry_share_pct"],
+            "meals_per_day": d["meals_per_day"],
+            "target_kcal_per_day": d["target_kcal_per_day"],
+            "dry_grams_per_day": d["dry_grams_per_day"],
+            "wet_grams_per_day": d["wet_grams_per_day"],
         }
 
     # Include neutral note for benign/unlisted ingredient lookups.
@@ -537,34 +859,46 @@ async def _run_external_llm_loop(
     message: str,
     locale: Locale,
     cat: Cat | None,
+    conversation_history: Sequence[AssistantRun],
     retrieved_chunks: list[RetrievedChunk],
     toxic_catalog: list[ToxicIngredientRecord],
     toxic_by_key: dict[str, ToxicIngredient],
-    max_steps: int = 4,
+    max_steps: int = 5,
 ) -> tuple[str, list[ToolCallTrace], list[AssistantAlert], dict[str, Any] | None]:
+    messages: list[dict[str, Any]] = [
+        {"role": "system", "content": get_system_prompt(locale)},
+    ]
+
+    for run in conversation_history:
+        messages.append({"role": "user", "content": run.user_message})
+        prev_answer = str(run.response_payload.get("answer", ""))
+        if prev_answer:
+            messages.append({"role": "assistant", "content": prev_answer})
+
     context_lines: list[str] = []
     if cat is not None:
         context_lines.append(
-            f"Cat profile: name={cat.name}, weight_kg={cat.weight_kg}, "
+            f"Cat profile: id={cat.id}, name={cat.name}, weight_kg={cat.weight_kg}, "
             f"ideal_weight_kg={cat.ideal_weight_kg}, bcs={cat.bcs}, "
             f"neutered={cat.neutered}, life_stage={cat.life_stage}, goal={cat.goal}, "
-            f"clinical_conditions={cat.clinical_conditions}"
+            f"clinical_conditions={cat.clinical_conditions}, restrictions={cat.restrictions}"
         )
     if retrieved_chunks:
         evidence = "\n".join(
-            f"[{c.source_key}] ({c.section_title}): {c.content}" for c in retrieved_chunks
+            f"[{c.source_key}] ({c.language}) ({c.section_title}): {c.content}"
+            for c in retrieved_chunks
         )
         context_lines.append(f"Retrieved curated evidence:\n{evidence}")
 
-    messages: list[dict[str, Any]] = [
-        {"role": "system", "content": get_system_prompt(locale)},
+    messages.append(
         {
             "role": "user",
             "content": ("\n\n".join(context_lines) + "\n\nUser question: " + message).strip(),
-        },
-    ]
+        }
+    )
 
     executed_tools: list[ToolCallTrace] = []
+    draft_plan: dict[str, Any] | None = None
     final_text = ""
 
     for _ in range(max_steps):
@@ -595,6 +929,16 @@ async def _run_external_llm_loop(
                 toxic_catalog=toxic_catalog,
             )
             executed_tools.append(trace)
+            if tc.name == "propose_plan_draft" and not trace.is_error:
+                draft_plan = {
+                    "dry_food_slug": trace.result["dry_food_slug"],
+                    "wet_food_slug": trace.result["wet_food_slug"],
+                    "dry_share_pct": trace.result["dry_share_pct"],
+                    "meals_per_day": trace.result["meals_per_day"],
+                    "target_kcal_per_day": trace.result["target_kcal_per_day"],
+                    "dry_grams_per_day": trace.result["dry_grams_per_day"],
+                    "wet_grams_per_day": trace.result["wet_grams_per_day"],
+                }
             messages.append(
                 {
                     "role": "tool",
@@ -604,7 +948,7 @@ async def _run_external_llm_loop(
             )
 
     alerts = _build_alerts_from_tools(executed_tools, toxic_by_key, locale)
-    return final_text, executed_tools, alerts, None
+    return final_text, executed_tools, alerts, draft_plan
 
 
 async def run_assistant(
@@ -614,10 +958,13 @@ async def run_assistant(
     message: str,
     locale: Locale = "pt-BR",
     cat_id: uuid.UUID | None = None,
+    conversation_id: uuid.UUID | None = None,
+    include_cross_lingual: bool = True,
     llm_override: LLMProvider | None = None,
 ) -> AssistantResult:
     """Execute the full guarded RAG + deterministic tool-calling pipeline and persist audit."""
     started = time.perf_counter()
+    active_conv_id = conversation_id if conversation_id is not None else uuid.uuid4()
     embedder = get_embedding_provider(settings)
     llm = llm_override if llm_override is not None else get_external_llm_provider(settings)
     active_model_name = llm.model_name if llm is not None else settings.llm_model
@@ -625,6 +972,12 @@ async def run_assistant(
     cat: Cat | None = None
     if cat_id is not None:
         cat = (await session.execute(select(Cat).where(Cat.id == cat_id))).scalar_one_or_none()
+
+    conversation_history = (
+        await load_conversation_history(session, active_conv_id, limit=6)
+        if conversation_id is not None
+        else []
+    )
 
     profile_conditions = cat.clinical_conditions if cat is not None else []
     pre = check_pre_guardrails(message, profile_conditions=profile_conditions)
@@ -635,6 +988,7 @@ async def run_assistant(
     draft_plan: dict[str, Any] | None = None
     valid_citations: tuple[str, ...] = ()
     invalid_citations: tuple[str, ...] = ()
+    ungrounded_numbers: tuple[str, ...] = ()
     abstained = False
     status: GuardrailStatus = pre.status
     answer = ""
@@ -710,6 +1064,7 @@ async def run_assistant(
             language=locale,
             top_k=settings.rag_top_k,
             rrf_k=settings.rag_rrf_k,
+            include_cross_lingual=include_cross_lingual,
         )
         abstain_rag = should_abstain(retrieved, min_rrf_score=settings.rag_min_rrf_score)
 
@@ -729,6 +1084,7 @@ async def run_assistant(
                 message=message,
                 locale=locale,
                 cat=cat,
+                conversation_history=conversation_history,
                 toxic_catalog=toxic_catalog,
                 toxic_by_key=toxic_by_key,
                 retrieved_chunks=retrieved,
@@ -742,6 +1098,7 @@ async def run_assistant(
                 message=message,
                 locale=locale,
                 cat=cat,
+                conversation_history=conversation_history,
                 retrieved_chunks=retrieved,
                 toxic_catalog=toxic_catalog,
                 toxic_by_key=toxic_by_key,
@@ -758,9 +1115,18 @@ async def run_assistant(
             for tc in tool_calls
             if not tc.is_error and tc.result.get("source_key")
         ]
-        post = validate_post_guardrails(answer, retrieved, extra_allowed_keys=tool_source_keys)
+        tool_outputs = [tc.result for tc in tool_calls if not tc.is_error]
+        allowed_numbers = _extract_allowed_numbers(message, cat, retrieved)
+        post = validate_post_guardrails(
+            answer,
+            retrieved,
+            extra_allowed_keys=tool_source_keys,
+            tool_outputs=tool_outputs,
+            allowed_extra_numbers=allowed_numbers,
+        )
         valid_citations = post.valid_citations
         invalid_citations = post.invalid_citations
+        ungrounded_numbers = post.ungrounded_numbers
         warnings.extend(post.warnings)
 
         # Ensure any blocked toxic alert is never buried or contradicted.
@@ -784,6 +1150,7 @@ async def run_assistant(
         ],
         "citations": list(valid_citations),
         "invalid_citations": list(invalid_citations),
+        "ungrounded_numbers": list(ungrounded_numbers),
         "warnings": warnings,
         "abstained": abstained,
         "draft_plan_suggestion": draft_plan,
@@ -814,6 +1181,7 @@ async def run_assistant(
     session.add(
         AssistantRun(
             id=run_id,
+            conversation_id=active_conv_id,
             cat_id=cat.id if cat is not None else None,
             locale=locale,
             user_message=message,
@@ -831,11 +1199,13 @@ async def run_assistant(
 
     return AssistantResult(
         run_id=run_id,
+        conversation_id=active_conv_id,
         guardrail_status=status,
         answer=answer,
         alerts=tuple(alerts),
         citations=valid_citations,
         invalid_citations=invalid_citations,
+        ungrounded_numbers=ungrounded_numbers,
         tool_calls=tuple(tool_calls),
         retrieved_chunks=tuple(retrieved),
         warnings=tuple(warnings),

@@ -1,6 +1,10 @@
 import pytest
 
-from app.ai.guardrails import check_pre_guardrails, validate_post_guardrails
+from app.ai.guardrails import (
+    check_pre_guardrails,
+    validate_post_guardrails,
+    verify_numeric_grounding,
+)
 from app.ai.tools import dispatch_tool
 from app.rag.retriever import RetrievedChunk
 
@@ -95,3 +99,38 @@ async def test_tool_dispatch_rejects_unknown_and_invalid_args() -> None:
     )
     assert invalid.is_error is True
     assert "INVALID_TOOL_ARGUMENTS" in str(invalid.result["error"])
+
+
+def test_verify_numeric_grounding_flags_invented_values() -> None:
+    tool_outputs: list[dict[str, object]] = [
+        {
+            "der_kcal": 164.3,
+            "dry_grams_per_day": 27.4,
+            "wet_grams_per_day": 77.3,
+        }
+    ]
+    # Exact and rounded (within 0.2 tolerance) comma & dot decimals pass.
+    ok = verify_numeric_grounding(
+        "Meta: 164,3 kcal com 27.4 g/dia de seca e 77,4 g/day de úmida.",
+        tool_outputs,
+    )
+    assert ok == []
+
+    # Extra user-supplied numbers pass.
+    ok_extra = verify_numeric_grounding(
+        "Ração de 360 kcal/100g com meta de 164.3 kcal.",
+        tool_outputs,
+        allowed_extra_numbers=[360.0],
+    )
+    assert ok_extra == []
+
+    # Hallucinated values are caught.
+    bad = verify_numeric_grounding(
+        "Você pode dar 250 kcal ou 48,5 g/dia de ração.",
+        tool_outputs,
+    )
+    assert "250 kcal" in bad
+    assert "48,5 g/dia" in bad
+
+    # When no tools ran, skip numeric grounding check.
+    assert verify_numeric_grounding("Aprox. 200 kcal.", []) == []

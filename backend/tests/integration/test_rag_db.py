@@ -75,3 +75,27 @@ async def test_hybrid_search_api_bilingual_and_abstention(
     )
     assert oob_resp.status_code == 200
     assert oob_resp.json()["abstain_recommended"] is True
+
+
+async def test_hybrid_search_cross_lingual_keeps_native_first(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    embedder = FakeEmbeddingProvider(model_name="fake-embedding-768", dimension=768)
+    await ingest_guidelines_directory(db_session, GUIDELINES_DIR, embedder)
+
+    resp = await api_client.post(
+        "/api/v1/knowledge/search",
+        json={
+            "query": "fósforo renal kidney CKD phosphorus",
+            "language": "pt-BR",
+            "top_k": 6,
+            "include_cross_lingual": True,
+        },
+    )
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert len(items) >= 2
+    assert items[0]["language"] == "pt-BR"
+    languages = {item["language"] for item in items}
+    assert "en" in languages

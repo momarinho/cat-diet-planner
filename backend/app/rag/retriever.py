@@ -103,13 +103,18 @@ async def hybrid_search(
     query: str,
     embedder: EmbeddingProvider,
     language: SearchLocale = "pt-BR",
+    include_cross_lingual: bool = False,
     top_k: int = 5,
     rrf_k: int = 60,
     candidate_limit: int = 10,
     min_vec_similarity: float = 0.08,
     tags: list[str] | None = None,
 ) -> list[RetrievedChunk]:
-    """Run PostgreSQL FTS + pgvector cosine search and fuse via RRF."""
+    """Run PostgreSQL FTS + pgvector cosine search and fuse via RRF.
+
+    When include_cross_lingual=True, also searches the companion language (en <-> pt-BR)
+    and boosts primary-language matches slightly so native evidence stays preferred.
+    """
     cleaned_query = query.strip()
     if not cleaned_query:
         return []
@@ -153,4 +158,72 @@ async def hybrid_search(
         if (1.0 - float(row[2])) >= min_vec_similarity
     ]
 
-    return fuse_rrf(fts_rows=fts_rows, vec_rows=vec_rows, rrf_k=rrf_k, top_k=top_k)
+    primary_results = fuse_rrf(fts_rows=fts_rows, vec_rows=vec_rows, rrf_k=rrf_k, top_k=top_k)
+    if not include_cross_lingual:
+        return primary_results
+
+    secondary_lang: SearchLocale = "en" if language == "pt-BR" else "pt-BR"
+    sec_ts_query = func.plainto_tsquery(_pg_ts_config(secondary_lang), cleaned_query)
+    sec_fts_score = func.ts_rank_cd(KnowledgeChunk.tsv, sec_ts_query)
+    sec_fts_stmt = (
+        select(KnowledgeChunk, KnowledgeDocument, sec_fts_score.label("fts_score"))
+        .join(KnowledgeDocument, KnowledgeChunk.document_id == KnowledgeDocument.id)
+        .where(
+            KnowledgeChunk.language == secondary_lang,
+            KnowledgeChunk.tsv.op("@@")(sec_ts_query),
+        )
+        .order_by(sec_fts_score.desc())
+        .limit(candidate_limit)
+    )
+    if tags:
+        sec_fts_stmt = sec_fts_stmt.where(KnowledgeChunk.tags.overlap(tags))
+    sec_fts_res = (await session.execute(sec_fts_stmt)).all()
+    sec_fts_rows = [(row[0], row[1], float(row[2])) for row in sec_fts_res]
+
+    sec_vec_stmt = (
+        select(KnowledgeChunk, KnowledgeDocument, distance_expr.label("distance"))
+        .join(KnowledgeDocument, KnowledgeChunk.document_id == KnowledgeDocument.id)
+        .where(KnowledgeChunk.language == secondary_lang)
+        .order_by(distance_expr.asc())
+        .limit(candidate_limit)
+    )
+    if tags:
+        sec_vec_stmt = sec_vec_stmt.where(KnowledgeChunk.tags.overlap(tags))
+    sec_vec_res = (await session.execute(sec_vec_stmt)).all()
+    sec_vec_rows = [
+        (row[0], row[1], float(row[2]))
+        for row in sec_vec_res
+        if (1.0 - float(row[2])) >= min_vec_similarity
+    ]
+
+    secondary_results = fuse_rrf(
+        fts_rows=sec_fts_rows,
+        vec_rows=sec_vec_rows,
+        rrf_k=rrf_k,
+        top_k=top_k,
+    )
+    # Apply gentle cross-lingual discount (0.85x) so native matches win ties.
+    discounted_secondary = [
+        RetrievedChunk(
+            chunk_id=c.chunk_id,
+            source_key=c.source_key,
+            source_org=c.source_org,
+            title=c.title,
+            url=c.url,
+            section_title=c.section_title,
+            content=c.content,
+            language=c.language,
+            tags=c.tags,
+            fts_rank=c.fts_rank,
+            vec_rank=c.vec_rank,
+            vec_similarity=c.vec_similarity,
+            rrf_score=round(c.rrf_score * 0.85, 5),
+        )
+        for c in secondary_results
+    ]
+    combined = primary_results + discounted_secondary
+    combined.sort(
+        key=lambda item: (item.rrf_score, item.vec_similarity or 0.0),
+        reverse=True,
+    )
+    return combined[:top_k]

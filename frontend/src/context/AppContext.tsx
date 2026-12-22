@@ -44,6 +44,8 @@ interface AppContextValue {
   getChatTurns: (catKey: string) => ChatTurn[];
   appendChatTurn: (catKey: string, turn: ChatTurn) => void;
   clearChatTurns: (catKey: string) => void;
+  getConversationId: (catKey: string) => string | null;
+  setConversationId: (catKey: string, conversationId: string) => void;
   showToast: (text: string, tone?: ToastTone) => void;
 }
 
@@ -58,6 +60,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [draftPlan, setDraftPlan] = useState<DraftPlanSuggestion | null>(null);
   const [selectedFoodForPlan, setSelectedFoodForPlan] = useState<SelectedFoodForPlan | null>(null);
   const [chatTurnsByCat, setChatTurnsByCat] = useState<Record<string, ChatTurn[]>>({});
+  const [conversationIdByCat, setConversationIdByCat] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -123,8 +126,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const getConversationId = useCallback(
+    (catKey: string) => conversationIdByCat[catKey] ?? null,
+    [conversationIdByCat],
+  );
+
+  const setConversationId = useCallback((catKey: string, conversationId: string) => {
+    setConversationIdByCat((prev) => ({
+      ...prev,
+      [catKey]: conversationId,
+    }));
+  }, []);
+
   const clearChatTurns = useCallback((catKey: string) => {
     setChatTurnsByCat((prev) => {
+      const next = { ...prev };
+      delete next[catKey];
+      return next;
+    });
+    setConversationIdByCat((prev) => {
       const next = { ...prev };
       delete next[catKey];
       return next;
@@ -150,6 +170,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         getChatTurns,
         appendChatTurn,
         clearChatTurns,
+        getConversationId,
+        setConversationId,
         showToast,
       }}
     >

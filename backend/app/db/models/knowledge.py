@@ -103,9 +103,18 @@ class AssistantRun(Base):
             "guardrail_status IN ('allowed', 'escalated_vet', 'blocked_injection', 'abstained')",
             name="ck_assistant_runs_guardrail_status",
         ),
+        Index(
+            "idx_assistant_runs_conv_created",
+            "conversation_id",
+            text("created_at DESC"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=True,
+    )
     cat_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("cats.id", ondelete="SET NULL"),

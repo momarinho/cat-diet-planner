@@ -235,11 +235,13 @@ export interface DraftPlanSuggestion {
 
 export interface AssistantChatResponse {
   run_id: string;
+  conversation_id: string;
   guardrail_status: GuardrailStatus;
   answer: string;
   alerts: AssistantAlert[];
   citations: string[];
   invalid_citations: string[];
+  ungrounded_numbers: string[];
   tool_calls: ToolCallTrace[];
   retrieved_chunks: RetrievedChunk[];
   warnings: string[];

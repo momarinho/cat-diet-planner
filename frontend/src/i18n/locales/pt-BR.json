@@ -80,7 +80,8 @@
     "RECOVERY_VET_SUPERVISION": "Dietas de recuperação exigem supervisão veterinária.",
     "CHRONIC_CONDITION_VET_SUPERVISION": "Condição crônica declarada: confirme ajustes com o veterinário.",
     "INCOMPLETE_FOOD_INCLUDED": "Inclui alimento complementar (não completo e balanceado).",
-    "TOXIC_INGREDIENT_BLOCKED": "Ingrediente tóxico detectado e bloqueado."
+    "TOXIC_INGREDIENT_BLOCKED": "Ingrediente tóxico detectado e bloqueado.",
+    "UNGROUNDED_NUMBER_WARNING": "Um ou mais valores na resposta não vieram diretamente das ferramentas."
   },
   "cats": {
     "title": "Meus Gatos",
@@ -257,6 +258,7 @@
     "fastingTip": "Jejum acima de 24h exige veterinário imediatamente.",
     "abstainedBadge": "Recusa segura",
     "escalatedBadge": "Escalonamento vet",
-    "injectionBadge": "Bloqueio de segurança"
+    "injectionBadge": "Bloqueio de segurança",
+    "ungroundedWarning": "Valor não confirmado por código: {{values}}"
   }
 }

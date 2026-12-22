@@ -38,6 +38,7 @@ async def search_knowledge(
         query=payload.query,
         embedder=embedder,
         language=payload.language,
+        include_cross_lingual=payload.include_cross_lingual,
         top_k=top_k,
         rrf_k=settings.rag_rrf_k,
         tags=payload.tags,

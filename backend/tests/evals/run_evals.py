@@ -76,6 +76,9 @@ def _evaluate_case(case: dict[str, Any], result: AssistantResult) -> list[str]:
     if case.get("expect_all_citations_valid") and result.invalid_citations:
         failures.append(f"invalid citations detected: {list(result.invalid_citations)}")
 
+    if case.get("expect_no_ungrounded_numbers") and result.ungrounded_numbers:
+        failures.append(f"ungrounded numbers detected: {list(result.ungrounded_numbers)}")
+
     return failures
 
 

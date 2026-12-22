@@ -12,6 +12,7 @@ class AssistantChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     locale: Literal["pt-BR", "en"] = "pt-BR"
     cat_id: uuid.UUID | None = None
+    conversation_id: uuid.UUID | None = None
 
 
 class AssistantAlertResponse(BaseModel):
@@ -30,11 +31,13 @@ class ToolCallTraceResponse(BaseModel):
 
 class AssistantChatResponse(BaseModel):
     run_id: uuid.UUID
+    conversation_id: uuid.UUID
     guardrail_status: GuardrailStatus
     answer: str
     alerts: list[AssistantAlertResponse]
     citations: list[str]
     invalid_citations: list[str]
+    ungrounded_numbers: list[str]
     tool_calls: list[ToolCallTraceResponse]
     retrieved_chunks: list[RetrievedChunkResponse]
     warnings: list[str]
@@ -48,6 +51,7 @@ class AssistantChatResponse(BaseModel):
 
 class AssistantRunSummary(BaseModel):
     id: uuid.UUID
+    conversation_id: uuid.UUID | None
     cat_id: uuid.UUID | None
     locale: str
     user_message: str

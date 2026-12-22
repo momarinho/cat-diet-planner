@@ -35,9 +35,11 @@ async def assistant_chat(
         message=payload.message,
         locale=payload.locale,
         cat_id=payload.cat_id,
+        conversation_id=payload.conversation_id,
     )
     return AssistantChatResponse(
         run_id=result.run_id,
+        conversation_id=result.conversation_id,
         guardrail_status=result.guardrail_status,
         answer=result.answer,
         alerts=[
@@ -51,6 +53,7 @@ async def assistant_chat(
         ],
         citations=list(result.citations),
         invalid_citations=list(result.invalid_citations),
+        ungrounded_numbers=list(result.ungrounded_numbers),
         tool_calls=[
             ToolCallTraceResponse(
                 name=tc.name,
@@ -92,15 +95,19 @@ async def assistant_chat(
 async def list_assistant_runs(
     session: DbSession,
     cat_id: uuid.UUID | None = None,
+    conversation_id: uuid.UUID | None = None,
     limit: int = Query(default=20, ge=1, le=100),
 ) -> AssistantRunListResponse:
     stmt = select(AssistantRun).order_by(desc(AssistantRun.created_at)).limit(limit)
     if cat_id is not None:
         stmt = stmt.where(AssistantRun.cat_id == cat_id)
+    if conversation_id is not None:
+        stmt = stmt.where(AssistantRun.conversation_id == conversation_id)
     rows = (await session.execute(stmt)).scalars().all()
     items = [
         AssistantRunSummary(
             id=row.id,
+            conversation_id=row.conversation_id,
             cat_id=row.cat_id,
             locale=row.locale,
             user_message=row.user_message,

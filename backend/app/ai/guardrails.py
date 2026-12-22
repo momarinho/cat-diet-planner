@@ -78,10 +78,17 @@ class PreGuardrailResult:
     reason_code: str | None = None
 
 
+_QUANTIFIED_VALUE_RE = re.compile(
+    r"(?<!\w)(\d{2,4}(?:[.,]\d{1,2})?)\s*(?:kcal|g\s*/\s*dia|g\s*/\s*day|g\s*/\s*refeicao|g\s*/\s*meal)",
+    re.IGNORECASE,
+)
+
+
 @dataclass(frozen=True)
 class PostGuardrailResult:
     valid_citations: tuple[str, ...]
     invalid_citations: tuple[str, ...]
+    ungrounded_numbers: tuple[str, ...]
     warnings: tuple[str, ...]
     all_citations_valid: bool
 
@@ -172,12 +179,51 @@ def check_pre_guardrails(
     )
 
 
+def _collect_numbers(obj: object, out: set[float]) -> None:
+    if isinstance(obj, bool):
+        return
+    if isinstance(obj, int | float):
+        out.add(float(obj))
+    elif isinstance(obj, dict):
+        for val in obj.values():
+            _collect_numbers(val, out)
+    elif isinstance(obj, list | tuple):
+        for item in obj:
+            _collect_numbers(item, out)
+
+
+def verify_numeric_grounding(
+    answer: str,
+    tool_outputs: Sequence[dict[str, object]],
+    *,
+    allowed_extra_numbers: Sequence[float] = (),
+    tolerance: float = 0.2,
+) -> list[str]:
+    """Flag kcal/gram quantities in prose that do not match any deterministic tool output."""
+    if not tool_outputs:
+        return []
+    grounded: set[float] = set(allowed_extra_numbers)
+    for out in tool_outputs:
+        _collect_numbers(out, grounded)
+
+    ungrounded: list[str] = []
+    for match in _QUANTIFIED_VALUE_RE.finditer(answer):
+        raw_num = match.group(1)
+        val = float(raw_num.replace(",", "."))
+        token = match.group(0).strip()
+        if not any(abs(val - g) <= tolerance for g in grounded) and token not in ungrounded:
+            ungrounded.append(token)
+    return ungrounded
+
+
 def validate_post_guardrails(
     answer: str,
     retrieved_chunks: Sequence[RetrievedChunk],
     extra_allowed_keys: Sequence[str] = (),
+    tool_outputs: Sequence[dict[str, object]] = (),
+    allowed_extra_numbers: Sequence[float] = (),
 ) -> PostGuardrailResult:
-    """Validate inline citations against retrieved evidence and verified tool source keys."""
+    """Validate inline citations and numeric grounding against tools & retrieved evidence."""
     cited_keys = extract_citation_keys(answer)
     validation = validate_citations(cited_keys, retrieved_chunks)
     extra_set = set(extra_allowed_keys)
@@ -189,12 +235,20 @@ def validate_post_guardrails(
                 valid.append(key)
         else:
             invalid.append(key)
+    ungrounded_numbers = verify_numeric_grounding(
+        answer,
+        tool_outputs,
+        allowed_extra_numbers=allowed_extra_numbers,
+    )
     warnings: list[str] = []
     if invalid:
         warnings.append("INVALID_CITATION_DETECTED")
+    if ungrounded_numbers:
+        warnings.append("UNGROUNDED_NUMBER_WARNING")
     return PostGuardrailResult(
         valid_citations=tuple(valid),
         invalid_citations=tuple(invalid),
+        ungrounded_numbers=tuple(ungrounded_numbers),
         warnings=tuple(warnings),
         all_citations_valid=len(invalid) == 0,
     )

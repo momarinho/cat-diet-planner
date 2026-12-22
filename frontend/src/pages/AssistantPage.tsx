@@ -19,11 +19,20 @@ import type { AssistantChatResponse, RetrievedChunk } from '../types/api';
 export function AssistantPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { activeCat, setDraftPlan, getChatTurns, appendChatTurn, clearChatTurns, showToast } =
-    useAppContext();
+  const {
+    activeCat,
+    setDraftPlan,
+    getChatTurns,
+    appendChatTurn,
+    clearChatTurns,
+    getConversationId,
+    setConversationId,
+    showToast,
+  } = useAppContext();
   const locale = i18n.language === 'en' ? 'en' : 'pt-BR';
   const chatKey = activeCat?.id ?? 'general';
   const turns = getChatTurns(chatKey);
+  const conversationId = getConversationId(chatKey);
 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
@@ -41,7 +50,9 @@ export function AssistantPage() {
         message: cleaned,
         locale,
         cat_id: activeCat?.id ?? null,
+        conversation_id: conversationId,
       });
+      setConversationId(chatKey, response.conversation_id);
       appendChatTurn(chatKey, { id: response.run_id, userMessage: cleaned, response });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Assistant error');
@@ -203,6 +214,20 @@ export function AssistantPage() {
                 {response.answer}
               </p>
 
+              {response.ungrounded_numbers.length > 0 && (
+                <div
+                  role="note"
+                  className="inline-flex self-start items-center gap-1.5 px-2.5 py-1 rounded-full bg-caution-container text-on-caution-container text-[11px] font-bold"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {t('assistant.ungroundedWarning', {
+                      values: response.ungrounded_numbers.join(', '),
+                    })}
+                  </span>
+                </div>
+              )}
+
               {response.citations.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {response.citations.map((key) => (
@@ -242,6 +267,39 @@ export function AssistantPage() {
                           <span>
                             mix({String(tc.result.dry_share_pct)}/{String(tc.result.wet_share_pct)}) →{' '}
                             {String(tc.result.dry_grams_per_day)}g dry • {String(tc.result.wet_grams_per_day)}g wet
+                          </span>
+                        )}
+                        {tc.name === 'search_foods' && (
+                          <span>
+                            search_foods(
+                            {tc.arguments.exclude_ingredient
+                              ? `excl=${String(tc.arguments.exclude_ingredient)}`
+                              : ''}
+                            {tc.arguments.exclude_ingredient &&
+                            tc.arguments.max_phosphorus_per_1000kcal
+                              ? ', '
+                              : ''}
+                            {tc.arguments.max_phosphorus_per_1000kcal
+                              ? `P<=${String(tc.arguments.max_phosphorus_per_1000kcal)}`
+                              : ''}
+                            ) → {String(tc.result.total ?? 0)} item(s)
+                          </span>
+                        )}
+                        {tc.name === 'get_cat_context' && (
+                          <span>
+                            cat_context({String(tc.result.name ?? 'cat')}) →{' '}
+                            {tc.is_error
+                              ? String(tc.result.error)
+                              : `${String(tc.result.weight_kg)} kg • ${String(tc.result.recent_weights_count)} check-ins`}
+                          </span>
+                        )}
+                        {tc.name === 'propose_plan_draft' && (
+                          <span>
+                            draft({String(tc.result.dry_share_pct ?? tc.arguments.dry_share_pct)}%,{' '}
+                            {String(tc.result.meals_per_day ?? tc.arguments.meals_per_day)} meals) →{' '}
+                            {tc.is_error
+                              ? String(tc.result.error)
+                              : `${String(tc.result.dry_grams_per_day)}g dry • ${String(tc.result.wet_grams_per_day)}g wet`}
                           </span>
                         )}
                       </div>

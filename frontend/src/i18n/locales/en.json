@@ -80,7 +80,8 @@
     "RECOVERY_VET_SUPERVISION": "Recovery diets require veterinary supervision.",
     "CHRONIC_CONDITION_VET_SUPERVISION": "Chronic condition noted: confirm changes with your vet.",
     "INCOMPLETE_FOOD_INCLUDED": "Includes a complementary food (not complete & balanced).",
-    "TOXIC_INGREDIENT_BLOCKED": "Toxic ingredient detected and blocked."
+    "TOXIC_INGREDIENT_BLOCKED": "Toxic ingredient detected and blocked.",
+    "UNGROUNDED_NUMBER_WARNING": "One or more numbers in the reply were not produced by deterministic tools."
   },
   "cats": {
     "title": "My Cats",
@@ -257,6 +258,7 @@
     "fastingTip": "Fasting over 24h requires immediate veterinary care.",
     "abstainedBadge": "Safe abstention",
     "escalatedBadge": "Vet escalation",
-    "injectionBadge": "Safety block"
+    "injectionBadge": "Safety block",
+    "ungroundedWarning": "Unverified value in prose: {{values}}"
   }
 }

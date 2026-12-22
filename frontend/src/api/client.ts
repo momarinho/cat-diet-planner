@@ -137,7 +137,12 @@ export const api = {
   activatePlan: (planId: string) =>
     request<DietPlan>(`/plans/${planId}/activate`, { method: 'POST' }),
 
-  chatAssistant: (payload: { message: string; locale: Locale; cat_id?: string | null }) =>
+  chatAssistant: (payload: {
+    message: string;
+    locale: Locale;
+    cat_id?: string | null;
+    conversation_id?: string | null;
+  }) =>
     request<AssistantChatResponse>('/assistant/chat', {
       method: 'POST',
       body: JSON.stringify(payload),
