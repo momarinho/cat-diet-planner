@@ -12,16 +12,20 @@ from app.ai.tools import load_toxic_catalog_from_db
 from app.db.models.food import Food, ToxicIngredient
 from app.db.session import get_db
 from app.domain.feeding import calculate_phosphorus_g_per_1000kcal
+from app.domain.label_parser import parse_food_label_text
 from app.domain.toxicity import check_toxic_ingredient, normalize_text
 from app.schemas.foods import (
     FoodCategory,
     FoodCreateRequest,
     FoodListResponse,
     FoodResponse,
+    LabelParseRequest,
+    LabelParseResponse,
     ToxicIngredientListResponse,
     ToxicIngredientSeedItem,
     ToxicSeveritySeed,
 )
+from app.services.label_ocr import OcrError, run_tesseract_ocr
 
 router = APIRouter(tags=["foods"])
 DbSession = Annotated[AsyncSession, Depends(get_db)]
@@ -170,6 +174,57 @@ async def create_custom_food(
     await session.commit()
     await session.refresh(row)
     return _to_food_response(row)
+
+
+@router.post("/foods/parse-label", response_model=LabelParseResponse)
+async def parse_food_label(
+    payload: LabelParseRequest,
+    session: DbSession,
+) -> LabelParseResponse:
+    ocr_used = False
+    ocr_engine: str | None = None
+    raw_text = (payload.raw_text or "").strip()
+
+    if payload.image_base64 and payload.image_base64.strip():
+        try:
+            ocr_result = await run_tesseract_ocr(payload.image_base64)
+        except OcrError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.code) from exc
+        ocr_used = True
+        ocr_engine = ocr_result.engine
+        raw_text = (f"{raw_text}\n{ocr_result.text}" if raw_text else ocr_result.text).strip()
+
+    parsed = parse_food_label_text(raw_text)
+    toxic_catalog = await load_toxic_catalog_from_db(session)
+    tox_target = parsed.ingredients_raw or raw_text
+    tox_res = check_toxic_ingredient(tox_target, toxic_catalog) if tox_target.strip() else None
+
+    warnings = list(parsed.warnings)
+    toxic_detected = bool(tox_res and tox_res.is_toxic)
+    if toxic_detected and "TOXIC_INGREDIENT_DETECTED" not in warnings:
+        warnings.append("TOXIC_INGREDIENT_DETECTED")
+
+    return LabelParseResponse(
+        ocr_used=ocr_used,
+        ocr_engine=ocr_engine,
+        raw_text=raw_text[:6000],
+        name=parsed.name,
+        category=parsed.category,
+        kcal_per_100g=parsed.kcal_per_100g,
+        protein_pct=parsed.protein_pct,
+        fat_pct=parsed.fat_pct,
+        fiber_pct=parsed.fiber_pct,
+        moisture_pct=parsed.moisture_pct,
+        phosphorus_pct=parsed.phosphorus_pct,
+        phosphorus_g_per_1000kcal=parsed.phosphorus_g_per_1000kcal,
+        sodium_mg_per_100g=parsed.sodium_mg_per_100g,
+        ingredients_raw=parsed.ingredients_raw,
+        extracted_fields=list(parsed.extracted_fields),
+        toxic_detected=toxic_detected,
+        toxic_term=tox_res.matched_term if tox_res and tox_res.is_toxic else None,
+        toxic_severity=tox_res.severity if tox_res and tox_res.is_toxic else None,
+        warnings=warnings,
+    )
 
 
 @router.get("/foods/{slug}", response_model=FoodResponse)

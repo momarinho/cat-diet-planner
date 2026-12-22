@@ -113,6 +113,28 @@ export interface FoodCreateInput {
   source_name?: string;
 }
 
+export interface LabelParseResponse {
+  ocr_used: boolean;
+  ocr_engine: string | null;
+  raw_text: string;
+  name: string | null;
+  category: FoodCategory;
+  kcal_per_100g: number | null;
+  protein_pct: number | null;
+  fat_pct: number | null;
+  fiber_pct: number | null;
+  moisture_pct: number | null;
+  phosphorus_pct: number | null;
+  phosphorus_g_per_1000kcal: number | null;
+  sodium_mg_per_100g: number | null;
+  ingredients_raw: string | null;
+  extracted_fields: string[];
+  toxic_detected: boolean;
+  toxic_term: string | null;
+  toxic_severity: string | null;
+  warnings: string[];
+}
+
 export type AppetiteNote = 'enthusiastic' | 'normal' | 'reduced' | 'refused';
 
 export interface FeedingLogItem {

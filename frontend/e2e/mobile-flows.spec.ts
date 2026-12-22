@@ -86,6 +86,12 @@ test.describe('CatDiet Planner — Mobile E2E (390x844)', () => {
 
       await page.getByRole('button', { name: 'Nova ração' }).click();
       const foodForm = page.locator('form').last();
+      await foodForm
+        .getByLabel('Leitura assistida de rótulo (OCR / texto)')
+        .fill('Ração Teste OCR\nProteína bruta: 32%\nEnergia metabolizável: 3.600 kcal/kg');
+      await foodForm.getByRole('button', { name: 'Extrair dados' }).click();
+      await expect(foodForm.getByText(/Revise todos os valores antes de salvar/)).toBeVisible();
+      await expect(foodForm.getByLabel('Energia (kcal/100g)')).toHaveValue('360');
       await foodForm.getByLabel('Nome da ração').fill('Patê Tóxico E2E');
       await foodForm.getByLabel('Energia (kcal/100g)').fill('95');
       await foodForm.getByLabel('Ingredientes do rótulo').fill('frango, água, alho em pó');

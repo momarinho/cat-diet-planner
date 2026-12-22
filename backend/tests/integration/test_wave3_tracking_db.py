@@ -204,3 +204,42 @@ async def test_daily_log_transition_and_vet_report_flow(
         assert rep["feeding_adherence_7d"]["days_with_refusal"] == 1
     finally:
         await api_client.delete(f"/api/v1/cats/{cat_id}")
+
+
+async def test_parse_label_endpoint_extracts_and_flags_toxicity(
+    api_client: AsyncClient,
+    db_session: AsyncSession,
+) -> None:
+    await seed_catalog(db_session)
+
+    resp = await api_client.post(
+        "/api/v1/foods/parse-label",
+        json={
+            "raw_text": (
+                "Patê Caseiro\n"
+                "Ingredientes: frango, água, cebola em pó.\n"
+                "Umidade: 78%\n"
+                "Proteína bruta: 10,5%\n"
+                "95 kcal/100g"
+            )
+        },
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["ocr_used"] is False
+    assert body["category"] == "wet"
+    assert body["kcal_per_100g"] == 95.0
+    assert body["protein_pct"] == 10.5
+    assert body["toxic_detected"] is True
+    assert "TOXIC_INGREDIENT_DETECTED" in body["warnings"]
+    assert "REVIEW_REQUIRED_BEFORE_SAVE" in body["warnings"]
+
+    empty_resp = await api_client.post("/api/v1/foods/parse-label", json={})
+    assert empty_resp.status_code == 422
+
+    bad_img = await api_client.post(
+        "/api/v1/foods/parse-label",
+        json={"image_base64": "R0lGODlhAQABAAAAACw="},
+    )
+    assert bad_img.status_code == 400
+    assert bad_img.json()["detail"] == "UNSUPPORTED_IMAGE_FORMAT"

@@ -218,7 +218,20 @@
       "complete": "Complete & balanced food",
       "submit": "Save to catalog",
       "savedToast": "{{name}} added to catalog!",
-      "toxicError": "Safety block: toxic ingredient detected ({{item}})."
+      "toxicError": "Safety block: toxic ingredient detected ({{item}}).",
+      "fat": "Fat %",
+      "moisture": "Moisture %",
+      "fiber": "Fiber %",
+      "sodium": "Sodium mg/100g",
+      "labelHelperTitle": "Assisted label reading (OCR / text)",
+      "labelHelperHint": "Upload a photo or paste label text. Always review values before saving.",
+      "labelPastePlaceholder": "E.g. Guaranteed analysis: Crude protein 32%, Crude fat 12%, Phosphorus 0.85%, ME 3600 kcal/kg...",
+      "uploadPhoto": "Photo (OCR)",
+      "extractButton": "Extract fields",
+      "extracting": "Reading...",
+      "reviewNotice": "{{count}} field(s) pre-filled. Review all values before saving!",
+      "missingKcal": "Energy (kcal/100g) not found — please fill in manually.",
+      "imageTooLarge": "Image exceeds the 5 MB limit."
     }
   },
   "plans": {

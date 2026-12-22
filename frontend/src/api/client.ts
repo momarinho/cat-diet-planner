@@ -8,6 +8,7 @@ import type {
   FeedingLogListResponse,
   FoodCreateInput,
   FoodItem,
+  LabelParseResponse,
   Locale,
   PlanPreviewResponse,
   ToxicityCheckResponse,
@@ -86,6 +87,11 @@ export const api = {
   },
   createFood: (payload: FoodCreateInput) =>
     request<FoodItem>('/foods', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  parseFoodLabel: (payload: { raw_text?: string; image_base64?: string }) =>
+    request<LabelParseResponse>('/foods/parse-label', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

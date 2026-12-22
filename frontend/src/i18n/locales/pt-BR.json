@@ -218,7 +218,20 @@
       "complete": "Alimento completo e balanceado",
       "submit": "Salvar no catálogo",
       "savedToast": "{{name}} adicionada ao catálogo!",
-      "toxicError": "Bloqueio de segurança: ingrediente tóxico detectado ({{item}})."
+      "toxicError": "Bloqueio de segurança: ingrediente tóxico detectado ({{item}}).",
+      "fat": "Gordura %",
+      "moisture": "Umidade %",
+      "fiber": "Fibra %",
+      "sodium": "Sódio mg/100g",
+      "labelHelperTitle": "Leitura assistida de rótulo (OCR / texto)",
+      "labelHelperHint": "Envie uma foto ou cole o texto da tabela. Sempre revise os números antes de salvar.",
+      "labelPastePlaceholder": "Ex.: Níveis de garantia: Proteína bruta 32%, Extrato etéreo 12%, Fósforo 0,85%, EM 3.600 kcal/kg...",
+      "uploadPhoto": "Foto (OCR)",
+      "extractButton": "Extrair dados",
+      "extracting": "Lendo...",
+      "reviewNotice": "{{count}} campo(s) preenchido(s). Revise todos os valores antes de salvar!",
+      "missingKcal": "Energia (kcal/100g) não encontrada — preencha manualmente.",
+      "imageTooLarge": "Imagem acima do limite de 5 MB."
     }
   },
   "plans": {
