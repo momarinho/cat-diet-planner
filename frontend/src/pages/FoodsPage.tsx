@@ -1,18 +1,23 @@
-import { Heart, Search, ShieldCheck, Soup, UtensilsCrossed, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Heart, Plus, Search, ShieldCheck, Soup, UtensilsCrossed, X } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 
 import { api } from '../api/client';
 import { useAppContext } from '../context/AppContext';
-import type { FoodItem, ToxicityCheckResponse, ToxicIngredientItem } from '../types/api';
+import type {
+  FoodCategory,
+  FoodItem,
+  ToxicityCheckResponse,
+  ToxicIngredientItem,
+} from '../types/api';
 
 const QUICK_TESTS = ['cebola em pó', 'Alho', 'Uva', 'Lírio', 'Chocolate', 'Xilitol'];
 
 export function FoodsPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { setSelectedFoodForPlan, showToast } = useAppContext();
+  const { setSelectedFoodForPlan, refreshFoods, showToast } = useAppContext();
   const locale = i18n.language === 'en' ? 'en' : 'pt-BR';
 
   const [tab, setTab] = useState<'foods' | 'toxics'>('foods');
@@ -23,8 +28,19 @@ export function FoodsPage() {
   const [checkQuery, setCheckQuery] = useState('cebola em pó');
   const [checkResult, setCheckResult] = useState<ToxicityCheckResponse | null>(null);
   const [detailFood, setDetailFood] = useState<FoodItem | null>(null);
+  const [showCustomModal, setShowCustomModal] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customBrand, setCustomBrand] = useState('');
+  const [customCategory, setCustomCategory] = useState<FoodCategory>('dry');
+  const [customKcal, setCustomKcal] = useState('');
+  const [customProtein, setCustomProtein] = useState('');
+  const [customPhos, setCustomPhos] = useState('');
+  const [customIngredients, setCustomIngredients] = useState('');
+  const [customComplete, setCustomComplete] = useState(true);
+  const [customError, setCustomError] = useState<string | null>(null);
+  const [savingCustom, setSavingCustom] = useState(false);
 
-  useEffect(() => {
+  const loadFoods = useCallback(() => {
     void api
       .listFoods({
         q: search.trim() || undefined,
@@ -34,6 +50,10 @@ export function FoodsPage() {
       .then((res) => setFoods(res.items))
       .catch(() => setFoods([]));
   }, [search, filter]);
+
+  useEffect(() => {
+    loadFoods();
+  }, [loadFoods]);
 
   useEffect(() => {
     void api
@@ -100,11 +120,62 @@ export function FoodsPage() {
     navigate('/plans');
   };
 
+  const handleCreateCustomFood = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingCustom(true);
+    setCustomError(null);
+    try {
+      const created = await api.createFood({
+        name: customName.trim(),
+        brand: customBrand.trim() || null,
+        category: customCategory,
+        kcal_per_100g: Number(customKcal.replace(',', '.')),
+        protein_pct: customProtein.trim() ? Number(customProtein.replace(',', '.')) : null,
+        phosphorus_pct: customPhos.trim() ? Number(customPhos.replace(',', '.')) : null,
+        ingredients_raw: customIngredients.trim() || null,
+        is_complete_balanced: customComplete,
+      });
+      setShowCustomModal(false);
+      setCustomName('');
+      setCustomBrand('');
+      setCustomKcal('');
+      setCustomProtein('');
+      setCustomPhos('');
+      setCustomIngredients('');
+      setCustomComplete(true);
+      await refreshFoods();
+      loadFoods();
+      showToast(t('foods.custom.savedToast', { name: created.name }));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Error';
+      if (msg.startsWith('TOXIC_INGREDIENT_IN_FOOD:')) {
+        setCustomError(t('foods.custom.toxicError', { item: msg.split(':')[1] ?? msg }));
+      } else {
+        setCustomError(msg);
+      }
+    } finally {
+      setSavingCustom(false);
+    }
+  };
+
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="font-headline text-[22px] font-semibold text-on-surface">
-        {t('foods.title')}
-      </h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-headline text-[22px] font-semibold text-on-surface">
+          {t('foods.title')}
+        </h1>
+        <button
+          type="button"
+          onClick={() => {
+            setCustomError(null);
+            setShowCustomModal(true);
+          }}
+          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container border border-outline text-[12px] font-bold shrink-0"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>{t('foods.custom.addButton')}</span>
+        </button>
+      </div>
 
       <div
         role="tablist"
@@ -278,7 +349,9 @@ export function FoodsPage() {
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded-full bg-surface-variant text-on-surface-variant text-[11px] font-semibold shrink-0">
-                      {t(`foods.categories.${food.category}`)}
+                      {food.is_custom
+                        ? t('foods.custom.badge')
+                        : t(`foods.categories.${food.category}`)}
                     </span>
                   </div>
 
@@ -458,6 +531,149 @@ export function FoodsPage() {
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Custom Food Modal */}
+      {showCustomModal && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+          <form
+            onSubmit={handleCreateCustomFood}
+            className="w-full max-w-[430px] bg-surface rounded-t-lg p-5 max-h-[88vh] overflow-y-auto flex flex-col gap-3 border-t border-outline"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-col">
+                <h2 className="font-headline text-[18px] font-semibold text-on-surface">
+                  {t('foods.custom.title')}
+                </h2>
+                <p className="text-[12px] text-on-surface-variant">
+                  {t('foods.custom.subtitle')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCustomModal(false)}
+                aria-label={t('common.close')}
+              >
+                <X className="w-5 h-5 text-on-surface-variant" />
+              </button>
+            </div>
+
+            {customError && (
+              <div
+                role="alert"
+                className="rounded-md bg-critical-container border border-critical p-3 text-[12px] font-semibold text-on-critical-container"
+              >
+                {customError}
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+              {t('foods.custom.name')}
+              <input
+                type="text"
+                required
+                minLength={2}
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+                className="rounded border border-outline-variant bg-surface px-3 py-2 text-[14px] text-on-surface"
+              />
+            </label>
+
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+                {t('foods.custom.brand')}
+                <input
+                  type="text"
+                  value={customBrand}
+                  onChange={(e) => setCustomBrand(e.target.value)}
+                  className="rounded border border-outline-variant bg-surface px-3 py-2 text-[14px] text-on-surface"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+                {t('foods.custom.category')}
+                <select
+                  value={customCategory}
+                  onChange={(e) => setCustomCategory(e.target.value as FoodCategory)}
+                  className="rounded border border-outline-variant bg-surface px-3 py-2 text-[14px] text-on-surface"
+                >
+                  {(['dry', 'wet', 'therapeutic', 'natural', 'treat'] as const).map((cat) => (
+                    <option key={cat} value={cat}>
+                      {t(`foods.categories.${cat}`)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+                {t('foods.custom.kcal')}
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  required
+                  value={customKcal}
+                  onChange={(e) => setCustomKcal(e.target.value)}
+                  className="rounded border border-outline-variant bg-surface px-2.5 py-2 text-[14px] text-on-surface tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+                {t('foods.custom.protein')}
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="100"
+                  value={customProtein}
+                  onChange={(e) => setCustomProtein(e.target.value)}
+                  className="rounded border border-outline-variant bg-surface px-2.5 py-2 text-[14px] text-on-surface tabular-nums"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+                {t('foods.custom.phosphorus')}
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="10"
+                  value={customPhos}
+                  onChange={(e) => setCustomPhos(e.target.value)}
+                  className="rounded border border-outline-variant bg-surface px-2.5 py-2 text-[14px] text-on-surface tabular-nums"
+                />
+              </label>
+            </div>
+
+            <label className="flex flex-col gap-1 text-[12px] font-bold text-on-surface-variant">
+              {t('foods.custom.ingredients')}
+              <textarea
+                rows={2}
+                value={customIngredients}
+                onChange={(e) => setCustomIngredients(e.target.value)}
+                placeholder={t('foods.custom.ingredientsPlaceholder')}
+                className="rounded border border-outline-variant bg-surface px-3 py-2 text-[13px] text-on-surface"
+              />
+            </label>
+
+            <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-on-surface">
+              <input
+                type="checkbox"
+                checked={customComplete}
+                onChange={(e) => setCustomComplete(e.target.checked)}
+                className="rounded accent-[#E07A5F]"
+              />
+              <span>{t('foods.custom.complete')}</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={savingCustom}
+              className="w-full py-3 rounded-full bg-primary text-on-primary font-bold text-[14px] disabled:opacity-60"
+            >
+              {savingCustom ? t('common.loading') : t('foods.custom.submit')}
+            </button>
+          </form>
         </div>
       )}
     </section>

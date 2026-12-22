@@ -94,6 +94,130 @@ export interface FoodItem {
   source_name: string;
   source_url: string | null;
   verified_at: string | null;
+  is_custom?: boolean;
+}
+
+export interface FoodCreateInput {
+  name: string;
+  brand?: string | null;
+  category: FoodCategory;
+  kcal_per_100g: number;
+  protein_pct?: number | null;
+  fat_pct?: number | null;
+  fiber_pct?: number | null;
+  moisture_pct?: number | null;
+  phosphorus_pct?: number | null;
+  sodium_mg_per_100g?: number | null;
+  ingredients_raw?: string | null;
+  is_complete_balanced: boolean;
+  source_name?: string;
+}
+
+export type AppetiteNote = 'enthusiastic' | 'normal' | 'reduced' | 'refused';
+
+export interface FeedingLogItem {
+  id: string;
+  cat_id: string;
+  plan_revision_id: string | null;
+  log_date: string;
+  meal_number: number;
+  food_slug: string | null;
+  food_name: string;
+  kcal_per_100g: number | null;
+  served_grams: number;
+  leftover_grams: number;
+  consumed_grams: number;
+  consumed_pct: number;
+  kcal_consumed: number | null;
+  appetite_note: AppetiteNote | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface FeedingLogCreateInput {
+  log_date?: string;
+  meal_number: number;
+  food_slug?: string | null;
+  food_name?: string | null;
+  kcal_per_100g?: number | null;
+  served_grams: number;
+  leftover_grams?: number;
+  plan_revision_id?: string | null;
+  appetite_note?: AppetiteNote | null;
+  notes?: string | null;
+}
+
+export interface DailyFeedingSummary {
+  log_date: string;
+  meals_logged: number;
+  total_served_grams: number;
+  total_leftover_grams: number;
+  total_consumed_grams: number;
+  total_kcal_consumed: number;
+  adherence_pct: number;
+}
+
+export interface WeeklyAdherencePoint {
+  log_date: string;
+  meals_logged: number;
+  consumed_kcal: number;
+  adherence_pct: number;
+  has_refusal: boolean;
+}
+
+export interface FeedingLogListResponse {
+  items: FeedingLogItem[];
+  total: number;
+  daily_summary: DailyFeedingSummary;
+  weekly_adherence: WeeklyAdherencePoint[];
+}
+
+export interface TransitionDay {
+  day: number;
+  date: string;
+  old_share_pct: number;
+  new_share_pct: number;
+  old_kcal: number;
+  new_kcal: number;
+  old_grams_per_day: number;
+  new_grams_per_day: number;
+  old_grams_per_meal: number;
+  new_grams_per_meal: number;
+}
+
+export interface TransitionScheduleResponse {
+  target_kcal_per_day: number;
+  old_food_name: string;
+  new_food_name: string;
+  old_kcal_per_100g: number;
+  new_kcal_per_100g: number;
+  days: number;
+  meals_per_day: number;
+  schedule: TransitionDay[];
+}
+
+export interface VetReportResponse {
+  generated_at: string;
+  cat: Cat;
+  energy_estimate: {
+    basis_weight_kg: number;
+    basis_weight_source: string;
+    rer_kcal: number;
+    der_factor: number;
+    der_kcal: number;
+    warnings: string[];
+  };
+  recent_weights: WeightRecord[];
+  weight_delta_kg: number | null;
+  has_high_alert: boolean;
+  active_plan: DietPlan | null;
+  feeding_adherence_7d: {
+    window_days: number;
+    avg_adherence_pct: number;
+    total_meals_logged: number;
+    days_with_refusal: number;
+  };
+  disclaimer_code: string;
 }
 
 export interface ToxicIngredientItem {

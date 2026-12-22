@@ -34,6 +34,7 @@ interface AppContextValue {
   activeCat: Cat | null;
   setActiveCatId: (id: string) => void;
   refreshCats: (selectId?: string) => Promise<void>;
+  refreshFoods: () => Promise<void>;
   foods: FoodItem[];
   loadingCats: boolean;
   apiError: string | null;
@@ -104,15 +105,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const refreshFoods = useCallback(async () => {
+    try {
+      const res = await api.listFoods();
+      setFoods(res.items);
+    } catch {
+      // Handled per page if offline
+    }
+  }, []);
+
   useEffect(() => {
     void refreshCats();
-    void api
-      .listFoods()
-      .then((res) => setFoods(res.items))
-      .catch(() => {
-        // Handled per page if offline
-      });
-  }, [refreshCats]);
+    void refreshFoods();
+  }, [refreshCats, refreshFoods]);
 
   const getChatTurns = useCallback(
     (catKey: string) => chatTurnsByCat[catKey] ?? [],
@@ -160,6 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         activeCat,
         setActiveCatId,
         refreshCats,
+        refreshFoods,
         foods,
         loadingCats,
         apiError,

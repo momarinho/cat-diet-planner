@@ -28,7 +28,7 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="min-h-screen max-w-[430px] mx-auto bg-background flex flex-col relative pb-28 sm:border-x sm:border-outline/70 sm:shadow-card">
+    <div className="print-shell min-h-screen max-w-[430px] mx-auto bg-background flex flex-col relative pb-28 sm:border-x sm:border-outline/70 sm:shadow-card">
       <header className="px-4 pt-4 pb-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           {avatar ? (

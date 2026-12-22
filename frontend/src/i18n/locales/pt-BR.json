@@ -201,6 +201,24 @@
       "ingredients": "Ingredientes",
       "source": "Fonte",
       "treatNote": "Petiscos e alimentos complementares devem ficar abaixo de 10% das kcal diárias."
+    },
+    "custom": {
+      "addButton": "Nova ração",
+      "badge": "Meu rótulo",
+      "title": "Cadastrar ração personalizada",
+      "subtitle": "Informe os dados do rótulo. Ingredientes tóxicos são bloqueados automaticamente.",
+      "name": "Nome da ração",
+      "brand": "Marca (opcional)",
+      "category": "Categoria",
+      "kcal": "Energia (kcal/100g)",
+      "protein": "Proteína % (opcional)",
+      "phosphorus": "Fósforo % (opcional)",
+      "ingredients": "Ingredientes do rótulo",
+      "ingredientsPlaceholder": "Ex.: farinha de salmão, arroz, taurina...",
+      "complete": "Alimento completo e balanceado",
+      "submit": "Salvar no catálogo",
+      "savedToast": "{{name}} adicionada ao catálogo!",
+      "toxicError": "Bloqueio de segurança: ingrediente tóxico detectado ({{item}})."
     }
   },
   "plans": {
@@ -237,6 +255,50 @@
       "user": "Você",
       "assistant": "Assistente",
       "rollback": "Rollback"
+    },
+    "tabs": {
+      "plan": "Plano",
+      "log": "Diário",
+      "transition": "Transição"
+    },
+    "log": {
+      "title": "Diário alimentar",
+      "adherence": "Adesão do dia",
+      "served": "Servido",
+      "consumed": "Consumido",
+      "leftover": "Sobra",
+      "mealsCount": "{{count}} refeição(ões)",
+      "addMeal": "Registrar refeição",
+      "mealNumber": "Refeição",
+      "food": "Alimento",
+      "servedGrams": "Servido (g)",
+      "leftoverGrams": "Sobra (g)",
+      "appetite": "Apetite",
+      "appetiteOptions": {
+        "enthusiastic": "Ótimo",
+        "normal": "Normal",
+        "reduced": "Reduzido",
+        "refused": "Recusou"
+      },
+      "saveMeal": "Salvar refeição",
+      "savedToast": "Refeição registrada!",
+      "deletedToast": "Registro removido.",
+      "empty": "Nenhuma refeição registrada neste dia.",
+      "weekTitle": "Últimos 7 dias",
+      "refusalAlert": "Recusa alimentar registrada"
+    },
+    "transition": {
+      "title": "Transição gradual",
+      "subtitle": "Troque de ração aos poucos para proteger o estômago do seu gatinho.",
+      "oldFood": "Ração atual",
+      "newFood": "Nova ração",
+      "duration": "Duração",
+      "daysOption": "{{count}} dias",
+      "targetKcal": "Meta diária (kcal)",
+      "dayLabel": "Dia {{day}}",
+      "oldShort": "Antiga",
+      "newShort": "Nova",
+      "perMealShort": "ref."
     }
   },
   "assistant": {
@@ -260,5 +322,25 @@
     "escalatedBadge": "Escalonamento vet",
     "injectionBadge": "Bloqueio de segurança",
     "ungroundedWarning": "Valor não confirmado por código: {{values}}"
+  },
+  "report": {
+    "openButton": "Relatório vet",
+    "title": "Relatório Nutricional Veterinário",
+    "back": "Voltar",
+    "print": "Imprimir / PDF",
+    "generatedAt": "Gerado em {{date}}",
+    "profileSection": "Perfil do paciente",
+    "energySection": "Estimativa energética (WSAVA/FEDIAF)",
+    "planSection": "Plano alimentar ativo",
+    "noActivePlan": "Nenhum plano alimentar ativo cadastrado.",
+    "adherenceSection": "Adesão alimentar (7 dias)",
+    "avgAdherence": "Adesão média",
+    "mealsLogged": "Refeições registradas",
+    "refusalDays": "Dias com recusa",
+    "weightsSection": "Histórico recente de peso",
+    "deltaLabel": "Variação",
+    "noWeights": "Nenhuma pesagem registrada.",
+    "highAlert": "Alerta clínico registrado no histórico recente.",
+    "disclaimer": "Resumo informativo gerado por código determinístico com referências WSAVA/FEDIAF/AAFCO. Não substitui exame clínico ou prescrição veterinária."
   }
 }

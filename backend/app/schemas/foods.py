@@ -27,8 +27,27 @@ class FoodSeedItem(BaseModel):
     verified_at: date | None = None
 
 
+class FoodCreateRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    brand: str | None = Field(default=None, max_length=120)
+    category: FoodCategory
+    kcal_per_100g: float = Field(..., gt=0, le=1000)
+    protein_pct: float | None = Field(default=None, ge=0, le=100)
+    fat_pct: float | None = Field(default=None, ge=0, le=100)
+    fiber_pct: float | None = Field(default=None, ge=0, le=100)
+    moisture_pct: float | None = Field(default=None, ge=0, le=100)
+    carb_pct: float | None = Field(default=None, ge=0, le=100)
+    phosphorus_pct: float | None = Field(default=None, ge=0, le=10)
+    sodium_mg_per_100g: float | None = Field(default=None, ge=0, le=10000)
+    ingredients_raw: str | None = Field(default=None, max_length=2000)
+    is_complete_balanced: bool = True
+    source_name: str = Field(default="Rótulo do tutor", min_length=1, max_length=160)
+    source_url: str | None = Field(default=None, max_length=400)
+
+
 class FoodResponse(FoodSeedItem):
     phosphorus_g_per_1000kcal: float | None = None
+    is_custom: bool = False
 
 
 class FoodListResponse(BaseModel):

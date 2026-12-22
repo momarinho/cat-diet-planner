@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { api } from '../api/client';
+import { DailyLogPanel } from '../components/DailyLogPanel';
+import { TransitionPanel } from '../components/TransitionPanel';
 import { useAppContext } from '../context/AppContext';
 import type { DietPlan, DietPlanRevision, PlanPreviewResponse } from '../types/api';
 
@@ -81,6 +83,7 @@ export function PlansPage() {
   const [saving, setSaving] = useState(false);
   const [bannerText, setBannerText] = useState<string | null>(null);
   const [usedAssistantDraft, setUsedAssistantDraft] = useState(false);
+  const [subTab, setSubTab] = useState<'plan' | 'log' | 'transition'>('plan');
 
   const activePlan =
     plans.find((p) => p.id === selectedPlanId) ??
@@ -272,7 +275,51 @@ export function PlansPage() {
         )}
       </div>
 
-      {plans.length > 1 && (
+      <div
+        role="tablist"
+        className="grid grid-cols-3 bg-surface border border-outline rounded-full p-1 gap-1"
+      >
+        {(
+          [
+            ['plan', 'plans.tabs.plan'],
+            ['log', 'plans.tabs.log'],
+            ['transition', 'plans.tabs.transition'],
+          ] as const
+        ).map(([key, labelKey]) => (
+          <button
+            key={key}
+            role="tab"
+            aria-selected={subTab === key}
+            type="button"
+            onClick={() => setSubTab(key)}
+            className={`py-1.5 rounded-full text-[12px] font-bold transition-colors ${
+              subTab === key ? 'bg-primary text-on-primary' : 'text-on-surface-variant'
+            }`}
+          >
+            {t(labelKey)}
+          </button>
+        ))}
+      </div>
+
+      {subTab === 'log' && (
+        <DailyLogPanel
+          catId={activeCat.id}
+          foods={foods}
+          currentRevision={currentRev}
+        />
+      )}
+
+      {subTab === 'transition' && (
+        <TransitionPanel
+          foods={foods}
+          defaultKcal={currentRev?.target_kcal_per_day ?? preview?.target_kcal_per_day ?? 180}
+          mealsPerDay={mealsPerDay}
+        />
+      )}
+
+      {subTab === 'plan' && (
+        <>
+          {plans.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
           {plans.map((p) => {
             const isSelected = activePlan?.id === p.id;
@@ -589,6 +636,8 @@ export function PlansPage() {
             {t('plans.rollbackNote')}
           </p>
         </article>
+      )}
+        </>
       )}
     </section>
   );

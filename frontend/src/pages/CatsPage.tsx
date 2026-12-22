@@ -3,6 +3,7 @@ import {
   Cat as CatIcon,
   Check,
   Droplets,
+  FileText,
   HelpCircle,
   Lightbulb,
   Pencil,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 
 import { api } from '../api/client';
 import { avatarForCat, CAT_AVATARS, useAppContext, type CatAvatarKey } from '../context/AppContext';
@@ -129,6 +131,7 @@ function WeightChart({
 
 export function CatsPage() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { cats, activeCat, setActiveCatId, refreshCats, loadingCats, apiError, showToast } =
     useAppContext();
   const [weights, setWeights] = useState<WeightRecord[]>([]);
@@ -581,14 +584,25 @@ export function CatsPage() {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                aria-label={t('cats.editProfile')}
-                onClick={openEditModal}
-                className="px-3 py-1.5 rounded-full bg-surface-variant text-on-surface text-[12px] font-bold shrink-0 hover:bg-primary-container"
-              >
-                {t('cats.editProfile')}
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-label={t('report.openButton')}
+                  title={t('report.openButton')}
+                  onClick={() => navigate(`/cats/${activeCat.id}/report`)}
+                  className="p-1.5 rounded-full bg-secondary-container text-on-secondary-container hover:opacity-85"
+                >
+                  <FileText className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('cats.editProfile')}
+                  onClick={openEditModal}
+                  className="px-3 py-1.5 rounded-full bg-surface-variant text-on-surface text-[12px] font-bold hover:bg-primary-container"
+                >
+                  {t('cats.editProfile')}
+                </button>
+              </div>
             </div>
 
             {(activeCat.clinical_conditions.length > 0 || activeCat.restrictions.length > 0) && (

@@ -1,15 +1,21 @@
+import re
+import uuid
+from datetime import date
+from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.tools import load_toxic_catalog_from_db
 from app.db.models.food import Food, ToxicIngredient
 from app.db.session import get_db
 from app.domain.feeding import calculate_phosphorus_g_per_1000kcal
-from app.domain.toxicity import normalize_text
+from app.domain.toxicity import check_toxic_ingredient, normalize_text
 from app.schemas.foods import (
     FoodCategory,
+    FoodCreateRequest,
     FoodListResponse,
     FoodResponse,
     ToxicIngredientListResponse,
@@ -45,6 +51,7 @@ def _to_food_response(row: Food) -> FoodResponse:
         source_url=row.source_url,
         verified_at=row.verified_at,
         phosphorus_g_per_1000kcal=calculate_phosphorus_g_per_1000kcal(phos, kcal),
+        is_custom=bool(row.extra_metadata.get("custom", False)),
     )
 
 
@@ -105,6 +112,64 @@ async def list_foods(
         ]
 
     return FoodListResponse(items=items, total=len(items))
+
+
+def _slugify(value: str) -> str:
+    norm = normalize_text(value)
+    slug = re.sub(r"[^a-z0-9]+", "-", norm).strip("-")
+    return slug[:80] or "custom-food"
+
+
+def _to_dec(value: float | None) -> Decimal | None:
+    return Decimal(str(value)) if value is not None else None
+
+
+@router.post("/foods", response_model=FoodResponse, status_code=status.HTTP_201_CREATED)
+async def create_custom_food(
+    payload: FoodCreateRequest,
+    session: DbSession,
+) -> FoodResponse:
+    toxic_catalog = await load_toxic_catalog_from_db(session)
+    for text_field in (payload.name, payload.ingredients_raw or ""):
+        if text_field.strip():
+            tox = check_toxic_ingredient(text_field, toxic_catalog)
+            if tox.is_toxic:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"TOXIC_INGREDIENT_IN_FOOD:{tox.canonical_name}",
+                )
+
+    base_slug = f"custom-{_slugify(payload.name)}"
+    existing = (
+        await session.execute(select(Food.slug).where(Food.slug == base_slug))
+    ).scalar_one_or_none()
+    slug = f"{base_slug}-{uuid.uuid4().hex[:6]}" if existing else base_slug
+
+    row = Food(
+        id=uuid.uuid4(),
+        slug=slug,
+        name=payload.name.strip(),
+        brand=payload.brand.strip() if payload.brand else None,
+        category=payload.category,
+        kcal_per_100g=Decimal(str(payload.kcal_per_100g)),
+        protein_pct=_to_dec(payload.protein_pct),
+        fat_pct=_to_dec(payload.fat_pct),
+        fiber_pct=_to_dec(payload.fiber_pct),
+        moisture_pct=_to_dec(payload.moisture_pct),
+        carb_pct=_to_dec(payload.carb_pct),
+        phosphorus_pct=_to_dec(payload.phosphorus_pct),
+        sodium_mg_per_100g=_to_dec(payload.sodium_mg_per_100g),
+        ingredients_raw=payload.ingredients_raw.strip() if payload.ingredients_raw else None,
+        is_complete_balanced=payload.is_complete_balanced,
+        source_name=payload.source_name.strip(),
+        source_url=payload.source_url,
+        verified_at=date.today(),
+        extra_metadata={"custom": True},
+    )
+    session.add(row)
+    await session.commit()
+    await session.refresh(row)
+    return _to_food_response(row)
 
 
 @router.get("/foods/{slug}", response_model=FoodResponse)

@@ -3,11 +3,17 @@ import type {
   Cat,
   CatCreateInput,
   DietPlan,
+  FeedingLogCreateInput,
+  FeedingLogItem,
+  FeedingLogListResponse,
+  FoodCreateInput,
   FoodItem,
   Locale,
   PlanPreviewResponse,
   ToxicityCheckResponse,
   ToxicIngredientItem,
+  TransitionScheduleResponse,
+  VetReportResponse,
   WeightRecord,
   WeightRecordCreateInput,
 } from '../types/api';
@@ -78,6 +84,11 @@ export const api = {
     const qs = q ? `?q=${encodeURIComponent(q)}` : '';
     return request<{ items: ToxicIngredientItem[]; total: number }>(`/toxic-ingredients${qs}`);
   },
+  createFood: (payload: FoodCreateInput) =>
+    request<FoodItem>('/foods', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   checkToxicity: (ingredient: string) =>
     request<ToxicityCheckResponse>('/calculator/toxicity', {
       method: 'POST',
@@ -136,6 +147,30 @@ export const api = {
     }),
   activatePlan: (planId: string) =>
     request<DietPlan>(`/plans/${planId}/activate`, { method: 'POST' }),
+
+  listFeedingLogs: (catId: string, targetDate?: string) => {
+    const qs = targetDate ? `?date=${encodeURIComponent(targetDate)}` : '';
+    return request<FeedingLogListResponse>(`/cats/${catId}/feeding-logs${qs}`);
+  },
+  createFeedingLog: (catId: string, payload: FeedingLogCreateInput) =>
+    request<FeedingLogItem>(`/cats/${catId}/feeding-logs`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteFeedingLog: (catId: string, logId: string) =>
+    request<void>(`/cats/${catId}/feeding-logs/${logId}`, { method: 'DELETE' }),
+  getTransitionSchedule: (payload: {
+    target_kcal_per_day: number;
+    old_food_slug: string;
+    new_food_slug: string;
+    days: number;
+    meals_per_day: number;
+  }) =>
+    request<TransitionScheduleResponse>('/plans/transition-schedule', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getVetReport: (catId: string) => request<VetReportResponse>(`/cats/${catId}/vet-report`),
 
   chatAssistant: (payload: {
     message: string;
