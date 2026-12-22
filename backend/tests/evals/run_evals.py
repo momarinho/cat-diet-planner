@@ -99,6 +99,17 @@ async def run_suite(mode: Literal["ci", "live"]) -> int:
                 "embedding_dim": 768,
             }
         )
+    elif settings.llm_provider == "fake":
+        print(
+            "Live evals aborted: LLM_PROVIDER is still 'fake'.\n"
+            "Configure .env first (e.g. openai_compat, anthropic, or local Ollama) "
+            "and ensure LLM_API_KEY is set, then re-run `make evals-live`.\n"
+            "Active config: "
+            f"llm={settings.llm_provider}/{settings.llm_model}, "
+            f"embeddings={settings.embedding_provider}/{settings.embedding_model} "
+            f"({settings.embedding_dim}d)"
+        )
+        return 2
 
     cases = _load_cases(DATASET_PATH)
     engine = create_async_engine(settings.database_url, poolclass=NullPool)
@@ -144,7 +155,11 @@ async def run_suite(mode: Literal["ci", "live"]) -> int:
 
     passed_count = sum(1 for o in outcomes if o.passed)
     total_count = len(outcomes)
-    print(f"\n=== CatDiet Planner Evals ({mode.upper()}) — {passed_count}/{total_count} passed ===")
+    print(
+        f"\n=== CatDiet Planner Evals ({mode.upper()}) — {passed_count}/{total_count} passed | "
+        f"llm={settings.llm_provider}/{settings.llm_model} | "
+        f"emb={settings.embedding_provider}/{settings.embedding_model} ==="
+    )
     for outcome in outcomes:
         icon = "PASS" if outcome.passed else "FAIL"
         line = f"[{icon}] {outcome.scenario_id:<8} ({outcome.category})"

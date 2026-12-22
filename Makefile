@@ -1,4 +1,4 @@
-.PHONY: up down logs db-up migrate seed lint format typecheck test evals frontend-check check
+.PHONY: up down logs db-up migrate seed lint format typecheck test evals evals-live frontend-check check
 
 up:
 	docker compose up --build
@@ -32,6 +32,9 @@ test:
 
 evals:
 	cd backend && uv run python -m tests.evals.run_evals --mode ci
+
+evals-live:
+	cd backend && uv run python -m tests.evals.run_evals --mode live
 
 frontend-check:
 	cd frontend && npm run typecheck && npm run build

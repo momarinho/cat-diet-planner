@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import math
 from typing import Protocol
@@ -6,6 +7,50 @@ import httpx
 
 from app.core.config import Settings
 from app.domain.toxicity import normalize_text
+
+_RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+_DEFAULT_BATCH_SIZE = 64
+
+
+class EmbeddingProviderError(RuntimeError):
+    """Sanitized error raised when an embedding provider request fails."""
+
+
+async def _post_embeddings_with_retry(
+    *,
+    provider_label: str,
+    url: str,
+    payload: dict[str, object],
+    headers: dict[str, str] | None,
+    timeout_seconds: float,
+    max_retries: int = 2,
+    base_backoff_seconds: float = 0.25,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> dict[str, object]:
+    for attempt in range(max_retries + 1):
+        try:
+            async with httpx.AsyncClient(timeout=timeout_seconds, transport=transport) as client:
+                response = await client.post(url, headers=headers, json=payload)
+            if response.status_code in _RETRYABLE_STATUS_CODES and attempt < max_retries:
+                await asyncio.sleep(base_backoff_seconds * (3**attempt))
+                continue
+            if response.status_code >= 400:
+                snippet = response.text.strip().replace("\n", " ")[:240]
+                raise EmbeddingProviderError(
+                    f"{provider_label} returned HTTP {response.status_code}: {snippet}"
+                )
+            data = response.json()
+            if not isinstance(data, dict):
+                raise EmbeddingProviderError(f"{provider_label} returned unexpected JSON root type")
+            return data
+        except (httpx.TimeoutException, httpx.ConnectError, httpx.ReadError) as exc:
+            if attempt < max_retries:
+                await asyncio.sleep(base_backoff_seconds * (3**attempt))
+                continue
+            raise EmbeddingProviderError(
+                f"{provider_label} network failure after {max_retries + 1} attempts: {exc}"
+            ) from exc
+    raise EmbeddingProviderError(f"{provider_label} failed unexpectedly")
 
 
 class EmbeddingProvider(Protocol):
@@ -78,12 +123,18 @@ class OpenAICompatEmbeddingProvider:
         dimension: int,
         base_url: str | None = None,
         timeout_seconds: float = 30.0,
+        batch_size: int = _DEFAULT_BATCH_SIZE,
+        max_retries: int = 2,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._model_name = model_name
         self._api_key = api_key
         self._dimension = dimension
         self._base_url = (base_url or "https://api.openai.com/v1").rstrip("/")
         self._timeout = timeout_seconds
+        self._batch_size = max(1, batch_size)
+        self._max_retries = max_retries
+        self._transport = transport
 
     @property
     def model_name(self) -> str:
@@ -98,24 +149,41 @@ class OpenAICompatEmbeddingProvider:
             return []
         url = f"{self._base_url}/embeddings"
         headers = {"Authorization": f"Bearer {self._api_key}"}
-        payload: dict[str, object] = {
-            "model": self._model_name,
-            "input": texts,
-            "dimensions": self._dimension,
-        }
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.post(url, headers=headers, json=payload)
-            response.raise_for_status()
-            data = response.json()
+        all_vectors: list[list[float]] = []
 
-        items = sorted(data["data"], key=lambda item: item["index"])
-        vectors: list[list[float]] = [list(item["embedding"]) for item in items]
-        for vec in vectors:
-            if len(vec) != self._dimension:
-                raise ValueError(
-                    f"Embedding dimension mismatch: expected {self._dimension}, got {len(vec)}"
+        for start in range(0, len(texts), self._batch_size):
+            batch = texts[start : start + self._batch_size]
+            payload: dict[str, object] = {
+                "model": self._model_name,
+                "input": batch,
+                "dimensions": self._dimension,
+            }
+            data = await _post_embeddings_with_retry(
+                provider_label="OpenAI-compat Embeddings",
+                url=url,
+                payload=payload,
+                headers=headers,
+                timeout_seconds=self._timeout,
+                max_retries=self._max_retries,
+                transport=self._transport,
+            )
+            raw_items = data.get("data")
+            if not isinstance(raw_items, list):
+                raise EmbeddingProviderError("OpenAI-compat Embeddings missing 'data' list")
+            items = sorted(raw_items, key=lambda item: item["index"])
+            vectors: list[list[float]] = [list(item["embedding"]) for item in items]
+            if len(vectors) != len(batch):
+                raise EmbeddingProviderError(
+                    f"Embedding count mismatch: expected {len(batch)}, got {len(vectors)}"
                 )
-        return vectors
+            for vec in vectors:
+                if len(vec) != self._dimension:
+                    raise ValueError(
+                        f"Embedding dimension mismatch: expected {self._dimension}, got {len(vec)}"
+                    )
+            all_vectors.extend(vectors)
+
+        return all_vectors
 
 
 class OllamaEmbeddingProvider:
@@ -128,11 +196,17 @@ class OllamaEmbeddingProvider:
         dimension: int,
         base_url: str | None = None,
         timeout_seconds: float = 60.0,
+        batch_size: int = _DEFAULT_BATCH_SIZE,
+        max_retries: int = 2,
+        transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._model_name = model_name
         self._dimension = dimension
         self._base_url = (base_url or "http://localhost:11434").rstrip("/")
         self._timeout = timeout_seconds
+        self._batch_size = max(1, batch_size)
+        self._max_retries = max_retries
+        self._transport = transport
 
     @property
     def model_name(self) -> str:
@@ -146,19 +220,36 @@ class OllamaEmbeddingProvider:
         if not texts:
             return []
         url = f"{self._base_url}/api/embed"
-        payload = {"model": self._model_name, "input": texts}
-        async with httpx.AsyncClient(timeout=self._timeout) as client:
-            response = await client.post(url, json=payload)
-            response.raise_for_status()
-            data = response.json()
+        all_vectors: list[list[float]] = []
 
-        vectors: list[list[float]] = [list(vec) for vec in data["embeddings"]]
-        for vec in vectors:
-            if len(vec) != self._dimension:
-                raise ValueError(
-                    f"Embedding dimension mismatch: expected {self._dimension}, got {len(vec)}"
+        for start in range(0, len(texts), self._batch_size):
+            batch = texts[start : start + self._batch_size]
+            payload: dict[str, object] = {"model": self._model_name, "input": batch}
+            data = await _post_embeddings_with_retry(
+                provider_label="Ollama Embeddings",
+                url=url,
+                payload=payload,
+                headers=None,
+                timeout_seconds=self._timeout,
+                max_retries=self._max_retries,
+                transport=self._transport,
+            )
+            raw_vectors = data.get("embeddings")
+            if not isinstance(raw_vectors, list):
+                raise EmbeddingProviderError("Ollama Embeddings missing 'embeddings' list")
+            vectors: list[list[float]] = [list(vec) for vec in raw_vectors]
+            if len(vectors) != len(batch):
+                raise EmbeddingProviderError(
+                    f"Embedding count mismatch: expected {len(batch)}, got {len(vectors)}"
                 )
-        return vectors
+            for vec in vectors:
+                if len(vec) != self._dimension:
+                    raise ValueError(
+                        f"Embedding dimension mismatch: expected {self._dimension}, got {len(vec)}"
+                    )
+            all_vectors.extend(vectors)
+
+        return all_vectors
 
 
 def get_embedding_provider(settings: Settings) -> EmbeddingProvider:
