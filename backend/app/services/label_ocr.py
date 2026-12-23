@@ -76,6 +76,8 @@ async def _pick_tesseract_lang(tesseract_bin: str) -> str:
 
 async def run_tesseract_ocr(raw_image_base64: str) -> OcrResult:
     """Run local Tesseract OCR on a validated base64 image and return extracted text."""
+    # Validate client payload before checking optional OCR binary availability.
+    image_bytes, suffix = decode_label_image_base64(raw_image_base64)
     tesseract_bin = shutil.which("tesseract")
     if not tesseract_bin:
         raise OcrError(
@@ -84,7 +86,6 @@ async def run_tesseract_ocr(raw_image_base64: str) -> OcrResult:
             status_code=503,
         )
 
-    image_bytes, suffix = decode_label_image_base64(raw_image_base64)
     lang = await _pick_tesseract_lang(tesseract_bin)
 
     fd, tmp_path = tempfile.mkstemp(prefix="catdiet_label_", suffix=suffix)
