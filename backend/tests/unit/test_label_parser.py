@@ -3,7 +3,7 @@ import base64
 import pytest
 
 from app.domain.label_parser import parse_food_label_text
-from app.services.label_ocr import OcrError, decode_label_image_base64
+from app.services.label_ocr import OcrError, decode_label_image_base64, run_tesseract_ocr
 
 
 def test_parse_pt_br_dry_label_with_kcal_per_kg_and_g_per_kg() -> None:
@@ -72,3 +72,15 @@ def test_decode_label_image_base64_validation() -> None:
 
     with pytest.raises(OcrError, match="Invalid base64"):
         decode_label_image_base64("!!!not-base64!!!")
+
+
+async def test_run_tesseract_validates_image_before_checking_binary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("app.services.label_ocr.shutil.which", lambda _: None)
+
+    with pytest.raises(OcrError) as exc_info:
+        await run_tesseract_ocr(base64.b64encode(b"GIF89a......").decode("ascii"))
+
+    assert exc_info.value.code == "UNSUPPORTED_IMAGE_FORMAT"
+    assert exc_info.value.status_code == 400
