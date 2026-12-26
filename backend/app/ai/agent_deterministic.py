@@ -36,7 +36,6 @@ class AssistantAlert:
     source_key: str | None = None
 
 
-
 def build_alerts_from_tools(
     tool_calls: list[ToolCallTrace],
     toxic_by_key: dict[str, ToxicIngredient],
